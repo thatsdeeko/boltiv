@@ -313,9 +313,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 <label>Days per payment<input id="lkDays" type="number" min="1" max="366" step="1"/></label>
 <label>Max websites per customer<input id="lkMax" type="number" min="1" max="100" step="1"/></label>
 </div>
+<h3 style="margin:22px 0 8px;font-size:14px">PREMIUM (customer payments on websites)</h3>
+<div class="grid2">
+<label>BOLTIV Link Premium<select id="lkPremEnabled"><option value="false">Off (hidden from customers; nothing can be bought or paid)</option><option value="true">On (customers can upgrade and receive payments)</option></select></label>
+<label>Premium price (₦)<input id="lkPremPrice" type="number" min="0" step="100"/></label>
+<label>Premium days per payment<input id="lkPremDays" type="number" min="1" max="366" step="1"/></label>
+<label>BOLTIV fee on each customer payment (%)<input id="lkPremFee" type="number" min="0" max="50" step="0.1"/></label>
+<label>Bank account name must match profile name<select id="lkPremName"><option value="true">Yes (recommended)</option><option value="false">No (allow business accounts)</option></select></label>
+</div>
 <div class="message" id="lkMsg"></div>
 <p style="font-size:12px;color:#777;margin:10px 0 0">If you change the price or days, also update the written text on the public BOLTIV Link page and the dashboard card.</p>
 </div></div>
+<div class="section"><div class="section-head"><h2>PREMIUM PAYMENTS</h2></div><div class="section-body" id="lkPrem"><div class="loading">Loading...</div></div></div>
 <div class="section"><div class="section-head"><h2>DESIGNS IN USE</h2></div><div class="section-body" id="lkTpl"><div class="loading">Loading...</div></div></div>
 <div class="section"><div class="section-head"><h2>WEBSITES</h2></div><div class="section-body">
 <div class="toolbar"><input id="lkSearch" placeholder="Search name, website name or owner email"/><select id="lkFilter"><option value="">All</option><option value="active">Active</option><option value="expiring">Expiring in 7 days</option><option value="expired">Expired</option><option value="suspended">Suspended</option></select><button class="btn primary" id="lkSearchBtn">SEARCH</button></div>
@@ -1162,9 +1171,17 @@ async function loadLinkAdmin(){
   $("lkTotal").textContent=st.total+" (+"+st.new30+" in 30d)";$("lkActive").textContent=st.active;$("lkExpired").textContent=st.expired+" / "+st.suspended;$("lkExpiring").textContent=st.expiring7;
   $("lkRev30").textContent=lkMoney(st.revenue30);$("lkRev").textContent=lkMoney(st.revenue);$("lkOwners").textContent=st.owners;$("lkRenewals").textContent=st.renewals;const hb=st.hub||{};$("lkOrders").textContent=hb.orders||0;$("lkOrderVal").textContent=lkMoney(hb.order_value||0);$("lkBookings").textContent=hb.bookings||0;$("lkEnq").textContent=hb.enquiries||0;$("lkContacts").textContent=hb.contacts||0;$("lkShops").textContent=hb.shops30||0;
   $("lkEnabled").value=String(se.enabled);$("lkPrice").value=se.price;$("lkDays").value=se.days;$("lkMax").value=se.maxSites;
+  $("lkPremEnabled").value=String(!!se.premiumEnabled);$("lkPremPrice").value=se.premiumPrice;$("lkPremDays").value=se.premiumDays;$("lkPremFee").value=se.premiumFeePct;$("lkPremName").value=String(se.premiumNameMatch!==false);
   $("lkTpl").innerHTML=ov.templates.length?ov.templates.map(t=>'<span style="display:inline-block;margin:0 8px 8px 0;padding:8px 14px;border:1px solid var(--line);border-radius:99px;font-weight:700;text-transform:capitalize">'+lkEsc(t.t)+' · '+t.n+'</span>').join(""):'<div class="empty">No websites yet.</div>';
  }catch(e){lkNote(e.message,false);}
- lkLoadList();
+ lkLoadList();lkLoadPrem();
+}
+async function lkLoadPrem(){
+ const box=$("lkPrem");if(!box)return;
+ try{const d=(await api("/api/admin/link/premium")).premium;
+  box.innerHTML='<div class="stats" style="margin-bottom:12px"><div class="stat"><div class="stat-label">PREMIUM WEBSITES</div><div class="stat-value">'+d.premiumSites+'</div></div><div class="stat"><div class="stat-label">PAID ORDERS</div><div class="stat-value">'+d.n+'</div></div><div class="stat"><div class="stat-label">VOLUME</div><div class="stat-value">'+lkMoney(d.volume)+'</div></div><div class="stat"><div class="stat-label">BOLTIV FEES</div><div class="stat-value">'+lkMoney(d.fees)+'</div></div><div class="stat"><div class="stat-label">PENDING</div><div class="stat-value">'+d.pending+'</div></div><div class="stat"><div class="stat-label">DUPLICATES</div><div class="stat-value">'+d.duplicates+'</div></div></div>'
+   +(d.recent.length?'<div style="overflow:auto"><table><thead><tr><th>WEBSITE</th><th>AMOUNT</th><th>FEE</th><th>STATUS</th><th>WHEN</th></tr></thead><tbody>'+d.recent.map(x=>'<tr><td>'+lkEsc(x.username)+'</td><td>'+lkMoney(x.amount)+'</td><td>'+lkMoney(x.fee)+'</td><td><b>'+lkEsc(x.status.toUpperCase())+'</b>'+(x.reason?'<br><small>'+lkEsc(x.reason)+'</small>':'')+'</td><td>'+new Date(x.paid_at||x.created_at).toLocaleString("en-NG")+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">No online payments yet.</div>');
+ }catch(e){box.innerHTML='<div class="empty">'+lkEsc(e.message)+'</div>';}
 }
 async function lkLoadList(){
  const box=$("lkList");box.innerHTML='<div class="loading">Loading...</div>';
@@ -1185,7 +1202,7 @@ document.addEventListener("click",async e=>{
   return;}
  if(e.target.closest("#lkSearchBtn"))lkLoadList();
  if(e.target.closest("#lkSave")){
-  api("/api/admin/link/settings",{method:"PATCH",body:JSON.stringify({enabled:$("lkEnabled").value==="true",price:Number($("lkPrice").value),days:Number($("lkDays").value),maxSites:Number($("lkMax").value)})}).then(()=>{lkNote("Settings saved.",true);loadLinkAdmin();}).catch(er=>lkNote(er.message,false));}
+  api("/api/admin/link/settings",{method:"PATCH",body:JSON.stringify({enabled:$("lkEnabled").value==="true",price:Number($("lkPrice").value),days:Number($("lkDays").value),maxSites:Number($("lkMax").value),premiumEnabled:$("lkPremEnabled").value==="true",premiumPrice:Number($("lkPremPrice").value),premiumDays:Number($("lkPremDays").value),premiumFeePct:Number($("lkPremFee").value),premiumNameMatch:$("lkPremName").value==="true"})}).then(()=>{lkNote("Settings saved.",true);loadLinkAdmin();}).catch(er=>lkNote(er.message,false));}
 });
 /* ---------- Business Manager admin ---------- */
 const bmMoney=v=>"₦"+Number(v||0).toLocaleString("en-NG",{maximumFractionDigits:0});

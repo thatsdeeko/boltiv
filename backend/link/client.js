@@ -79,9 +79,32 @@
     api("order", { lines: cart, code: Q.code, ful: Q.ful, name: v("name"), phone: v("phone"), email: v("email"), address: v("address"), note: v("note"), optin: form.elements.optin.checked, website: v("website") }).then(function (r) {
       cart = []; save(); Q.code = ""; Q.q = null;
       var link = wa("Hello " + D.n + ", I just placed order " + r.code + " (" + money(r.total) + "). Please confirm.");
-      $(".dr", cartEl).innerHTML = head("Order received") + '<div class="dbody ok"><div class="tick">\u2713</div><h3>Thank you!</h3><p>Your order code is <b>' + esc(r.code) + '</b> (' + money(r.total) + '). ' + esc(D.n) + ' will contact you shortly to confirm.</p>' +
+      $(".dr", cartEl).innerHTML = head("Order received") + '<div class="dbody ok"><div class="tick">\u2713</div><h3>Thank you!</h3><p>Your order code is <b>' + esc(r.code) + '</b> (' + money(r.total) + '). ' + esc(D.n) + (r.pay ? ' will confirm it shortly. You can also pay online now.' : ' will contact you shortly to confirm.') + '</p>' +
+        (r.pay ? '<button type="button" class="btn" data-paynow="' + esc(r.code) + '">Pay ' + money(r.total) + ' now</button>' : "") +
         (link ? '<a class="btn" rel="noopener" href="' + esc(link) + '">Send on WhatsApp</a>' : "") + '<button type="button" class="btn ghost" data-x>Close</button></div>';
     }).catch(function (e) { err.textContent = e.message; btn.disabled = false; btn.textContent = "Place order"; });
+  }
+
+  /* ---------- online payment (Premium websites): Flutterwave checkout, then confirm on return ---------- */
+  function payNow(btn) {
+    var code = btn.getAttribute("data-paynow"), old = btn.textContent; btn.disabled = true; btn.textContent = "Opening secure payment\u2026";
+    api("pay", { code: code }).then(function (d) { location.href = d.link; }).catch(function (e) { btn.disabled = false; btn.textContent = old; toast(e.message); });
+  }
+  function payPanel(title, tick, html) {
+    var o = overlay("side"); o.innerHTML = '<div class="dr">' + head(title) + '<div class="dbody ok"><div class="tick">' + tick + '</div>' + html + '</div></div>'; open(o); return o;
+  }
+  function returnFromPay() {
+    var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    if (q.get("lp") !== "1" || !q.get("tx_ref")) return;
+    var ref = q.get("tx_ref"), tid = q.get("transaction_id") || "";
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    var o = payPanel("Payment", "\u2026", "<h3>Confirming your payment</h3><p>Please wait a moment.</p>"), box = $(".dbody", o), close = '<button type="button" class="btn ghost" data-x>Close</button>';
+    api("payverify", { tx_ref: ref, transaction_id: tid }).then(function (r) {
+      var c = esc(r.code), m = money(r.total);
+      if (r.status === "paid") box.innerHTML = '<div class="tick">\u2713</div><h3>Payment received</h3><p>Thank you! Your payment of <b>' + m + '</b> for order <b>' + c + '</b> was successful. ' + esc(D.n) + ' will be in touch shortly.</p>' + close;
+      else if (r.status === "pending") box.innerHTML = '<div class="tick">\u2026</div><h3>We are confirming your payment</h3><p>Your bank can take a few minutes. If you were debited, order <b>' + c + '</b> will be marked paid automatically. Keep this order code.</p>' + close;
+      else box.innerHTML = '<div class="tick">!</div><h3>Payment not completed</h3><p>No money was taken for order <b>' + c + '</b>. You can try again.</p><button type="button" class="btn" data-paynow="' + c + '">Try again</button>' + close;
+    }).catch(function (e) { box.innerHTML = '<div class="tick">!</div><h3>We could not confirm the payment</h3><p>' + esc(e.message) + ' If you were debited, the seller will see it. Please contact them with your payment reference.</p>' + close; });
   }
 
   /* ---------- photos: product gallery, lightbox, swipe ---------- */
@@ -165,6 +188,7 @@
   /* ---------- events ---------- */
   doc.addEventListener("click", function (e) {
     var t = e.target, x;
+    if ((x = t.closest("[data-paynow]"))) { payNow(x); return; }
     if ((x = t.closest("[data-x]"))) { shut(x.closest(".ov")); return; }
     if ((x = t.closest("[data-add]"))) { e.preventDefault(); add(x.getAttribute("data-add"), "", 1); return; }
     if ((x = t.closest("[data-cart]"))) { e.preventDefault(); openCart(); return; }
@@ -192,4 +216,5 @@
     if (lbEl && !lbEl.hidden) lbShow(lbI + k); else if (qvEl && !qvEl.hidden && G.list.length > 1) show(G.i + k);
   });
   count();
+  returnFromPay();
 })();

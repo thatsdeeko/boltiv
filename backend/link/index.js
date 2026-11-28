@@ -8,11 +8,12 @@
 const crypto = require("node:crypto");
 const L = require("./logic");
 const R = require("./render");
+const PREM = require("./premium");
 const naira = n => "₦" + Number(n || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 
 module.exports = function createLink(d) {
   const { db, pool, send, body, clean, userFromToken, verifyPassword, reference, addFinancialLedger, addNotification, addNotificationOnce,
-    getPlatformSetting, rateLimit, rateLimitedResponse, adminFromToken, requireAdminCsrf, requestIp } = d;
+    getPlatformSetting, rateLimit, rateLimitedResponse, adminFromToken, requireAdminCsrf, requestIp, flutterwaveRequest, flutterwaveConfigured } = d;
   const DOMAIN = (process.env.LINK_DOMAIN || "boltiv.ng").toLowerCase();
   const SALT = process.env.LINK_SALT || "boltiv-link-v1";
   const FRONT = (process.env.FRONTEND_URL || "https://boltiv.ng").replace(/\/+$/, "");
@@ -66,8 +67,11 @@ module.exports = function createLink(d) {
   }
   async function cfg() {
     const g = async (k, f) => { try { const v = await getPlatformSetting(k, f); return v === null || v === undefined ? f : v; } catch { return f; } };
-    const [en, pr, dy, mx] = await Promise.all([g("link_enabled", true), g("link_price", 3000), g("link_days", 100), g("link_max_sites", 10)]);
-    return { enabled: en !== false && en !== "false", price: Math.max(0, Number(pr) || 3000), days: Math.min(366, Math.max(1, Math.round(Number(dy)) || 100)), maxSites: Math.min(100, Math.max(1, Math.round(Number(mx)) || 10)) };
+    const [en, pr, dy, mx, pen, ppr, pdy, pfe, pnm] = await Promise.all([g("link_enabled", true), g("link_price", 3000), g("link_days", 100), g("link_max_sites", 10),
+      g("link_premium_enabled", false), g("link_premium_price", 5000), g("link_premium_days", 100), g("link_premium_fee_pct", 3), g("link_premium_name_match", true)]);
+    return { enabled: en !== false && en !== "false", price: Math.max(0, Number(pr) || 3000), days: Math.min(366, Math.max(1, Math.round(Number(dy)) || 100)), maxSites: Math.min(100, Math.max(1, Math.round(Number(mx)) || 10)),
+      premiumEnabled: pen === true || pen === "true", premiumPrice: Math.max(0, Number(ppr) || 5000), premiumDays: Math.min(366, Math.max(1, Math.round(Number(pdy)) || 100)),
+      premiumFeePct: Math.min(50, Math.max(0, Number.isFinite(Number(pfe)) ? Number(pfe) : 3)), premiumNameMatch: !(pnm === false || pnm === "false") };
   }
   async function withTx(fn) {
     const c = await pool.connect();
@@ -83,7 +87,7 @@ module.exports = function createLink(d) {
   }
   const ownedSite = async (uid, id) => { const n = Number(id); if (!Number.isInteger(n) || n < 1) return null; return (await db(`SELECT * FROM link_sites WHERE id=$1 AND user_id=$2`, [n, uid])).rows[0] || null; };
   const summary = (s, now) => ({ id: Number(s.id), username: s.username, url: `https://${s.username}.${DOMAIN}`, name: (s.draft && s.draft.brand && s.draft.brand.name) || s.username, template: s.draft && s.draft.theme && s.draft.theme.template,
-    colors: s.draft && s.draft.theme ? { primary: s.draft.theme.primary, accent: s.draft.theme.accent, bg: s.draft.theme.bg, text: s.draft.theme.text } : null, state: L.siteState(s, now), expiresAt: s.expires_at, daysLeft: L.daysLeft(s.expires_at, now), publishedAt: s.published_at, hasUnpublished: !s.published || JSON.stringify(s.published) !== JSON.stringify(s.draft) });
+    colors: s.draft && s.draft.theme ? { primary: s.draft.theme.primary, accent: s.draft.theme.accent, bg: s.draft.theme.bg, text: s.draft.theme.text } : null, state: L.siteState(s, now), premiumUntil: s.premium_until || null, premium: PREM.isPremium(s, now), expiresAt: s.expires_at, daysLeft: L.daysLeft(s.expires_at, now), publishedAt: s.published_at, hasUnpublished: !s.published || JSON.stringify(s.published) !== JSON.stringify(s.draft) });
   async function listFor(uid, now) {
     const r = await db(`SELECT s.*,COALESCE((SELECT SUM(views) FROM link_stats x WHERE x.site_id=s.id AND x.day>CURRENT_DATE-30),0)::int AS views30 FROM link_sites s WHERE s.user_id=$1 ORDER BY s.id DESC`, [uid]);
     return r.rows.map(s => ({ ...summary(s, now), views30: s.views30 }));
@@ -150,6 +154,7 @@ module.exports = function createLink(d) {
 
       const user = await userFromToken(req); if (!user) return send(res, 401, { success: false, message: "Please sign in." });
       const uid = String(user.user_id), now = new Date();
+      if (await premium.ownerRoute(req, res, path, M, uid, settings, q)) return true;
 
       if (M === "GET" && (path === "/api/link/me" || path === "/api/link/sites")) {
         const [sites, balance] = await Promise.all([listFor(uid, now), walletOf(uid)]);
@@ -380,6 +385,7 @@ module.exports = function createLink(d) {
       const x = st.rows[0];
       return send(res, 200, { success: true, stats: { total: x.total, active: x.active, expired: x.expired, suspended: x.suspended, expiring7: x.expiring7, new30: x.new30, owners: x.owners, revenue: Number(x.revenue), revenue30: Number(rv.rows[0].r30), renewals: rv.rows[0].renewals, hub: hub.rows[0] }, templates: tp.rows, settings: await cfg() });
     }
+    if (M === "GET" && path === "/api/admin/link/premium") return send(res, 200, { success: true, premium: await premium.adminStats() });
     if (M === "GET" && path === "/api/admin/link/sites") {
       const s = "%" + clean(q.get("q")).toLowerCase().replace(/[%_]/g, "") + "%", f = q.get("filter");
       const cond = f === "active" ? "AND s.status<>'suspended' AND s.expires_at>NOW()" : f === "expired" ? "AND s.status<>'suspended' AND s.expires_at<=NOW()" : f === "suspended" ? "AND s.status='suspended'" : f === "expiring" ? "AND s.status<>'suspended' AND s.expires_at>NOW() AND s.expires_at<=NOW()+interval '7 days'" : "";
@@ -392,6 +398,7 @@ module.exports = function createLink(d) {
     if (M === "PATCH" && path === "/api/admin/link/site") {
       const b = await body(req), id = Number(b.id); if (!Number.isInteger(id)) fail(400, "Site is required.");
       if (b.status === "suspended" || b.status === "active") await db(`UPDATE link_sites SET status=$2,updated_at=NOW() WHERE id=$1`, [id, b.status]);
+      if (b.premium === "revoke") await db(`UPDATE link_sites SET premium_until=NOW(),updated_at=NOW() WHERE id=$1`, [id]);
       const add = Math.round(Number(b.extendDays)); if (add > 0 && add <= 366) await db(`UPDATE link_sites SET expires_at=GREATEST(expires_at,NOW())+make_interval(days=>$2),updated_at=NOW() WHERE id=$1`, [id, add]);
       try { await db(`INSERT INTO admin_audit_logs(admin_id,action,target_type,target_id,details) VALUES($1,$2,'link_site',$3,$4::jsonb)`, [admin.id, "link.site.update", String(id), JSON.stringify({ id, status: b.status || null, extendDays: add || 0 })]); } catch {}
       return send(res, 200, { success: true });
@@ -402,6 +409,11 @@ module.exports = function createLink(d) {
       if (b.days !== undefined) await set("link_days", Math.min(366, Math.max(1, Math.round(Number(b.days)) || 100)));
       if (b.maxSites !== undefined) await set("link_max_sites", Math.min(100, Math.max(1, Math.round(Number(b.maxSites)) || 10)));
       if (b.enabled !== undefined) await set("link_enabled", !!b.enabled);
+      if (b.premiumEnabled !== undefined) await set("link_premium_enabled", !!b.premiumEnabled);
+      if (b.premiumPrice !== undefined) await set("link_premium_price", Math.max(0, Number(b.premiumPrice) || 0));
+      if (b.premiumDays !== undefined) await set("link_premium_days", Math.min(366, Math.max(1, Math.round(Number(b.premiumDays)) || 100)));
+      if (b.premiumFeePct !== undefined) await set("link_premium_fee_pct", Math.min(50, Math.max(0, Number(b.premiumFeePct) || 0)));
+      if (b.premiumNameMatch !== undefined) await set("link_premium_name_match", !!b.premiumNameMatch);
       return send(res, 200, { success: true, settings: await cfg() });
     }
     return send(res, 404, { success: false, message: "Route not found." });
@@ -421,6 +433,9 @@ module.exports = function createLink(d) {
     try { const rh = new URL(req.headers.referer || "").hostname.replace(/^www\./, ""); if (rh && !rh.endsWith(DOMAIN)) db(`INSERT INTO link_refs(site_id,day,host,n) VALUES($1,CURRENT_DATE,$2,1) ON CONFLICT(site_id,day,host) DO UPDATE SET n=link_refs.n+1`, [site.id, rh.slice(0, 80)]).catch(() => {}); } catch {}
   }
   const pubJson = (res, code, data) => { res.writeHead(code, { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }); res.end(JSON.stringify(data)); return true; };
+  const getUser = async uid => (await db(`SELECT name,email,phone FROM users WHERE user_id=$1`, [uid])).rows[0] || null;
+  const premium = PREM.createPremium({ db, withTx, fail, out: (res, data) => out(res, data), body, clean, send, pubJson, addNotification, addFinancialLedger, debit, checkPin, idemRef, cfg, L, DOMAIN, rateLimit, rateLimitedResponse,
+    flw: (path, opt) => flutterwaveRequest(path, opt), ensureBase: () => ensureTables(), flwReady: () => (typeof flutterwaveConfigured === "function" ? !!flutterwaveConfigured() : false), getUser });
   const IMG_SQL = { "": "data", s: "COALESCE(small,med,data)", m: "COALESCE(med,data)" }, IMG_MIME = { "": "mime", s: "COALESCE(small_mime,med_mime,mime)", m: "COALESCE(med_mime,mime)" };
   /* Public API of a customer website: enquiries, orders, bookings. Everything is checked against the PUBLISHED website, never against what the browser claims. */
   async function siteApi(req, res, site, cfgp, path, host) {
@@ -476,8 +491,11 @@ module.exports = function createLink(d) {
         });
         bump(site.id, "plc"); result.pr.items.forEach(x => itemStat(site.id, x.id, "orders"));
         try { await addNotification(site.user_id, "New order " + result.code, `${sub.name} ordered ${naira(result.pr.total)} on ${site.username}.${DOMAIN}.`, "success"); } catch {}
-        return pubJson(res, 200, { success: true, code: result.code, total: result.pr.total });
+        let pay = false; try { pay = (await premium.canPay(site)).ok; } catch {}
+        return pubJson(res, 200, { success: true, code: result.code, total: result.pr.total, pay });
       }
+      if (path === "/_api/pay") return await premium.startPay(req, res, site, b);
+      if (path === "/_api/payverify") return await premium.verifyPay(req, res, site, b);
       if (path === "/_api/book") {
         const sub = L.cleanSubmission(b); if (sub.website) return pubJson(res, 200, { success: true, status: "pending", message: "Request received.", service: "", when: "", code: "OK" });
         const err = L.submissionError(sub, false); if (err) return pubJson(res, 400, { success: false, message: err });
@@ -569,6 +587,6 @@ module.exports = function createLink(d) {
       } catch {}
     }
   }
-  function startTimers() { sweep().catch(() => {}); setInterval(() => sweep().catch(e => console.error("LINK SWEEP", e && e.message)), 30 * 60 * 1000).unref(); }
-  return { handle, serveSite, serveImagePublic, startTimers, ensureTables };
+  function startTimers() { sweep().catch(() => {}); setInterval(() => { sweep().catch(e => console.error("LINK SWEEP", e && e.message)); premium.reconcile().catch(e => console.error("LINK RECONCILE", e && e.message)); }, 30 * 60 * 1000).unref(); }
+  return { handle, serveSite, serveImagePublic, startTimers, ensureTables, premium };
 };

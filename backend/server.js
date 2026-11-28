@@ -6953,6 +6953,8 @@ if(supplied.length===expectedBuf.length && crypto.timingSafeEqual(supplied,expec
 if(!valid)return send(res,401,{success:false,message:"Invalid Flutterwave webhook signature."});
 let payload;try{payload=JSON.parse(rawBody||"{}");}catch{return send(res,400,{success:false,message:"Invalid JSON payload."});}
 const event=String(payload?.event||payload?.type||payload?.event_type||"").toLowerCase();
+/* BOLTIV Link Premium customer payments (tx_ref LNKPAY-...) are NEVER wallet funding: handle them first and stop here. */
+if(String(payload?.data?.tx_ref||"").startsWith("LNKPAY-")){const lp=await getLink().premium.onFlutterwave(payload);return send(res,200,{success:true,message:"Link payment webhook processed.",...lp});}
 if(event==="charge.completed"||event==="account_transaction"||event==="bank_transfer_transaction"||payload?.["event.type"]==="BANK_TRANSFER_TRANSACTION"){
 const result=await creditFlutterwaveVirtualAccount(payload);
 return send(res,200,{success:true,message:result.duplicate?"Webhook already processed.":"Flutterwave funding webhook processed.",...result});
@@ -7223,7 +7225,7 @@ return null;
   }
 /* BOLTIV Link: created once, shared by every request (see link/index.js). */
 function getLink(){
-if(!global.__boltivLink)global.__boltivLink=createLink({db,pool,send,body,clean,userFromToken,verifyPassword,reference,addFinancialLedger,addNotification,addNotificationOnce,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf,requestIp});
+if(!global.__boltivLink)global.__boltivLink=createLink({db,pool,send,body,clean,userFromToken,verifyPassword,reference,addFinancialLedger,addNotification,addNotificationOnce,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf,requestIp,flutterwaveRequest,flutterwaveConfigured});
 return global.__boltivLink;
 }
 /* BOLTIV Business Manager: created once, shared by every request (see business/index.js). */

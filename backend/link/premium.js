@@ -284,15 +284,20 @@ function createPremium(ctx) {
       const term = clean(q.get("q")).slice(0, 60).replace(/[%_\\]/g, ""), limit = Math.min(500, Math.max(1, Number(q.get("limit")) || 100));
       const when = "COALESCE(p.paid_at,p.created_at)", args = [site.id];
       let where = "p.site_id=$1 AND p.status IN ('paid','pending','duplicate')";
-      if (days) { args.push(days); where += ` AND ${when}>NOW()-($${args.length}::int*interval '1 day')`; }
+      if (days) { args.push(days); where += ` AND ${when}>NOW()-($${args.length}::text||' days')::interval`; }
       const periodArgs = args.slice(), periodWhere = where;
       if (status) { args.push(status); where += ` AND p.status=$${args.length}`; }
       if (term) { args.push("%" + term + "%"); where += ` AND (c.name ILIKE $${args.length} OR o.code ILIKE $${args.length} OR c.phone ILIKE $${args.length} OR c.email ILIKE $${args.length})`; }
       args.push(limit);
-      const [rows, tot, ser] = await Promise.all([
-        db(`SELECT p.id,p.tx_ref,p.amount,p.fee,p.status,p.method,p.paid_at,p.created_at,o.id order_id,o.code,c.name,c.phone,c.email FROM link_order_payments p JOIN link_orders o ON o.id=p.order_id JOIN link_contacts c ON c.id=o.contact_id WHERE ${where} ORDER BY ${when} DESC,p.id DESC LIMIT $${args.length}`, args),
-        db(`SELECT COUNT(*) FILTER(WHERE p.status='paid')::int n,COALESCE(SUM(p.amount) FILTER(WHERE p.status='paid'),0)::float gross,COALESCE(SUM(p.fee) FILTER(WHERE p.status='paid'),0)::float fees,COUNT(*) FILTER(WHERE p.status='pending')::int pending,COALESCE(SUM(p.amount) FILTER(WHERE p.status='pending'),0)::float pending_amount,COUNT(*) FILTER(WHERE p.status='duplicate')::int duplicates FROM link_order_payments p WHERE ${periodWhere}`, periodArgs),
-        db(`SELECT to_char(d.day,'YYYY-MM-DD') day,COALESCE(SUM(p.amount),0)::float amount FROM generate_series(CURRENT_DATE-13,CURRENT_DATE,interval '1 day') d(day) LEFT JOIN link_order_payments p ON p.site_id=$1 AND p.status='paid' AND p.paid_at::date=d.day::date GROUP BY d.day ORDER BY d.day`, [site.id])]);
+      let rows, tot, sr;
+      try {
+        [rows, tot, sr] = await Promise.all([
+          db(`SELECT p.id,p.tx_ref,p.amount,p.fee,p.status,p.method,p.paid_at,p.created_at,o.id order_id,o.code,c.name,c.phone,c.email FROM link_order_payments p JOIN link_orders o ON o.id=p.order_id JOIN link_contacts c ON c.id=o.contact_id WHERE ${where} ORDER BY ${when} DESC,p.id DESC LIMIT $${args.length}`, args),
+          db(`SELECT COUNT(*) FILTER(WHERE p.status='paid')::int n,COALESCE(SUM(p.amount) FILTER(WHERE p.status='paid'),0)::float gross,COALESCE(SUM(p.fee) FILTER(WHERE p.status='paid'),0)::float fees,COUNT(*) FILTER(WHERE p.status='pending')::int pending,COALESCE(SUM(p.amount) FILTER(WHERE p.status='pending'),0)::float pending_amount,COUNT(*) FILTER(WHERE p.status='duplicate')::int duplicates FROM link_order_payments p WHERE ${periodWhere}`, periodArgs),
+          db(`SELECT to_char(paid_at::date,'YYYY-MM-DD') AS day,COALESCE(SUM(amount),0)::float AS amount FROM link_order_payments WHERE site_id=$1 AND status='paid' AND paid_at IS NOT NULL AND paid_at>NOW()-interval '16 days' GROUP BY paid_at::date`, [site.id]).catch(e => { console.error("LINK PAYMENTS CHART:", e && e.message); return { rows: [] }; })]);
+      } catch (e) { console.error("LINK PAYMENTS ERROR:", e && e.message, "| sql args:", JSON.stringify(args)); throw e; }
+      const byDay = new Map(sr.rows.map(r => [r.day, Number(r.amount)])), ser = { rows: [] };
+      for (let i = 13; i >= 0; i--) { const day = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10); ser.rows.push({ day, amount: byDay.get(day) || 0 }); }
       const t = tot.rows[0];
       return out(res, { payments: rows.rows.map(x => ({ id: Number(x.id), ref: x.tx_ref, orderId: Number(x.order_id), code: x.code, customer: x.name, phone: x.phone || "", email: x.email || "", amount: Number(x.amount), fee: Number(x.fee), net: round2(Number(x.amount) - Number(x.fee)), status: x.status, method: x.method || "", paidAt: x.paid_at, createdAt: x.created_at })),
         totals: { ...t, net: round2(t.gross - t.fees) }, series: ser.rows });

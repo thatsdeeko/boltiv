@@ -158,7 +158,7 @@ module.exports = function createLink(d) {
 
       if (M === "GET" && (path === "/api/link/me" || path === "/api/link/sites")) {
         const [sites, balance] = await Promise.all([listFor(uid, now), walletOf(uid)]);
-        const o = { sites, pricing: { price: settings.price, days: settings.days, enabled: settings.enabled, domain: DOMAIN, maxSites: settings.maxSites }, walletBalance: balance };
+        const o = { sites, pricing: { price: settings.price, days: settings.days, enabled: settings.enabled, domain: DOMAIN, maxSites: settings.maxSites, premiumEnabled: settings.premiumEnabled, premiumPrice: settings.premiumPrice, premiumDays: settings.premiumDays, premiumFeePct: settings.premiumFeePct }, walletBalance: balance };
         if (path === "/api/link/me") { o.templates = templateList(); o.imgBase = `${API_BASE}/api/link/img/`; }
         return out(res, o);
       }
@@ -169,7 +169,11 @@ module.exports = function createLink(d) {
         if (!settings.enabled && !renew) fail(403, "BOLTIV Link is not accepting new websites right now.");
         const b = await body(req);
         const pinErr = await checkPin(uid, b.transactionPin); if (pinErr) fail(400, pinErr);
-        if (b.expectedAmount !== undefined && Math.abs(Number(b.expectedAmount) - settings.price) > 0.001) fail(409, "The price changed. Please review the new amount.", { code: "price_changed", price: settings.price });
+        const wantPrem = !renew && b.premium === true;
+        if (wantPrem && !settings.premiumEnabled) fail(403, "BOLTIV Link Premium is not available right now.");
+        const total = settings.price + (wantPrem ? settings.premiumPrice : 0);
+        if (b.expectedAmount !== undefined && Math.abs(Number(b.expectedAmount) - total) > 0.001) fail(409, "The price changed. Please review the new amount.", { code: "price_changed", price: settings.price, premiumPrice: settings.premiumPrice });
+        if (wantPrem) await premium.ensureTables();
         const ref = idemRef(renew ? "LNKRN" : "LNKNW", uid, clean(b.idempotencyKey).slice(0, 80));
         const result = await withTx(async c => {
           const dupe = (await c.query(`SELECT * FROM link_payments WHERE reference=$1`, [ref])).rows[0];
@@ -188,15 +192,20 @@ module.exports = function createLink(d) {
           if (count >= settings.maxSites) fail(409, `You can have up to ${settings.maxSites} websites.`, { code: "max_sites" });
           try { await c.query(`INSERT INTO link_usernames(username,user_id) VALUES($1,$2)`, [username, uid]); }
           catch (e) { if (e.code === "23505") fail(409, "Sorry, this name was just taken. Please choose another.", { code: "username_taken" }); throw e; }
-          const balance = await debit(c, uid, settings.price, ref, `BOLTIV Link website (${username}.${DOMAIN}, ${settings.days} days)`, { username, days: settings.days });
+          const balance = await debit(c, uid, total, ref, wantPrem ? `BOLTIV Link website with Premium (${username}.${DOMAIN}, ${settings.days} days)` : `BOLTIV Link website (${username}.${DOMAIN}, ${settings.days} days)`, { username, days: settings.days, premium: wantPrem });
           const draft = L.templateConfig(L.TEMPLATES[b.templateId] ? b.templateId : "atelier", clean(b.businessName).slice(0, 60) || username);
           const exp = L.renewedExpiry(null, new Date(), settings.days);
-          const s = (await c.query(`INSERT INTO link_sites(user_id,username,draft,expires_at,paid_total) VALUES($1,$2,$3::jsonb,$4,$5) RETURNING *`, [uid, username, JSON.stringify(draft), exp, settings.price])).rows[0];
+          const s = (await c.query(`INSERT INTO link_sites(user_id,username,draft,expires_at,paid_total) VALUES($1,$2,$3::jsonb,$4,$5) RETURNING *`, [uid, username, JSON.stringify(draft), exp, total])).rows[0];
+          if (wantPrem) {
+            const pUntil = new Date(Date.now() + settings.premiumDays * 86400000);
+            await c.query(`UPDATE link_sites SET premium_until=$2 WHERE id=$1`, [s.id, pUntil]);
+            await c.query(`INSERT INTO link_payments(reference,site_id,user_id,kind,days,amount,starts_at,expires_at) VALUES($1,$2,$3,'premium',$4,$5,NOW(),$6)`, [ref + "-PR", s.id, uid, settings.premiumDays, settings.premiumPrice, pUntil]);
+          }
           const p = (await c.query(`INSERT INTO link_payments(reference,site_id,user_id,kind,days,amount,starts_at,expires_at) VALUES($1,$2,$3,'new',$4,$5,NOW(),$6) RETURNING *`, [ref, s.id, uid, settings.days, settings.price, exp])).rows[0];
-          return { pay: p, balance, username, siteId: Number(s.id) };
+          return { pay: p, balance, username, siteId: Number(s.id), premium: wantPrem };
         });
-        if (!result.already) { try { await addNotification(uid, renew ? "Website renewed" : "Your website is ready", `${result.username}.${DOMAIN} is active until ${new Date(result.pay.expires_at).toDateString()}.`, "success"); } catch {} }
-        return out(res, { already: !!result.already, message: result.already ? "This payment was already processed." : renew ? "Website renewed." : "Website created.", reference: ref, siteId: result.siteId ?? Number(result.pay.site_id), expiresAt: result.pay.expires_at, balance: result.balance ?? null });
+        if (!result.already) { try { await addNotification(uid, renew ? "Website renewed" : "Your website is ready", `${result.username}.${DOMAIN} is active until ${new Date(result.pay.expires_at).toDateString()}.` + (result.premium ? " Premium is on: add your payout bank account in the Plan tab so customers can pay online." : ""), "success"); } catch {} }
+        return out(res, { already: !!result.already, premium: !!result.premium, message: result.already ? "This payment was already processed." : renew ? "Website renewed." : "Website created.", reference: ref, siteId: result.siteId ?? Number(result.pay.site_id), expiresAt: result.pay.expires_at, balance: result.balance ?? null });
       }
 
       /* everything below works on ONE of the customer's websites, always checked against their own account; editing stays open while expired so owners can prepare before renewing */

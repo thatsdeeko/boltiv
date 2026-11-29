@@ -64,6 +64,7 @@ function createPremium(ctx) {
       await db(`CREATE TABLE IF NOT EXISTS link_order_payments(id BIGSERIAL PRIMARY KEY,tx_ref TEXT UNIQUE NOT NULL,site_id BIGINT NOT NULL,order_id BIGINT NOT NULL,amount NUMERIC(14,2) NOT NULL,fee NUMERIC(14,2) NOT NULL DEFAULT 0,
         fee_pct NUMERIC(6,3) NOT NULL DEFAULT 0,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',flw_tx_id TEXT,subaccount_id TEXT NOT NULL DEFAULT '',customer_email TEXT NOT NULL DEFAULT '',
         paid_at TIMESTAMPTZ,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+      await db(`ALTER TABLE link_order_payments ADD COLUMN IF NOT EXISTS method TEXT NOT NULL DEFAULT ''`);
       await db(`CREATE INDEX IF NOT EXISTS link_order_payments_site ON link_order_payments(site_id,id DESC)`);
       await db(`CREATE INDEX IF NOT EXISTS link_order_payments_order ON link_order_payments(order_id)`);
       await db(`CREATE INDEX IF NOT EXISTS link_order_payments_pending ON link_order_payments(status,created_at) WHERE status='pending'`);
@@ -130,14 +131,15 @@ function createPremium(ctx) {
       if (dupe) { if (dupe.user_id !== uid) fail(409, "Duplicate request."); return { already: true, pay: dupe }; }
       const s = (await c.query(`SELECT * FROM link_sites WHERE id=$1 AND user_id=$2 FOR UPDATE`, [Number(b.siteId) || 0, uid])).rows[0]; if (!s) fail(404, "Website not found.");
       if (s.status === "suspended") fail(403, "This website is suspended. Contact BOLTIV support.");
-      const base = isPremium(s) ? new Date(s.premium_until) : new Date();
-      const until = new Date(base.getTime() + settings.premiumDays * 86400000);
+      /* Premium is a plan that INCLUDES the website: one payment extends both the website and its Premium period by the same days */
+      const now = new Date(), base = isPremium(s, now) ? new Date(s.premium_until) : now;
+      const until = new Date(base.getTime() + settings.premiumDays * 86400000), exp = L.renewedExpiry(s.expires_at, now, settings.premiumDays);
       const balance = await debit(c, uid, settings.premiumPrice, ref, `BOLTIV Link Premium (${s.username}.${DOMAIN}, ${settings.premiumDays} days)`, { site_id: Number(s.id), days: settings.premiumDays, kind: "premium" });
-      await c.query(`UPDATE link_sites SET premium_until=$2,paid_total=paid_total+$3,updated_at=NOW() WHERE id=$1`, [s.id, until, settings.premiumPrice]);
-      const p = (await c.query(`INSERT INTO link_payments(reference,site_id,user_id,kind,days,amount,starts_at,expires_at) VALUES($1,$2,$3,'premium',$4,$5,NOW(),$6) RETURNING *`, [ref, s.id, uid, settings.premiumDays, settings.premiumPrice, until])).rows[0];
-      return { pay: p, balance, username: s.username, siteId: Number(s.id), until };
+      await c.query(`UPDATE link_sites SET premium_until=$2,expires_at=$3,status='active',paid_total=paid_total+$4,updated_at=NOW() WHERE id=$1`, [s.id, until, exp, settings.premiumPrice]);
+      const p = (await c.query(`INSERT INTO link_payments(reference,site_id,user_id,kind,days,amount,starts_at,expires_at) VALUES($1,$2,$3,'premium',$4,$5,NOW(),$6) RETURNING *`, [ref, s.id, uid, settings.premiumDays, settings.premiumPrice, exp])).rows[0];
+      return { pay: p, balance, username: s.username, siteId: Number(s.id), until, exp };
     });
-    if (!result.already) { try { await addNotification(uid, "Premium is active", `${result.username}.${DOMAIN} can now accept customer payments until ${new Date(result.pay.expires_at).toDateString()}. Add your payout bank account if you have not yet.`, "success"); } catch {} }
+    if (!result.already) { try { await addNotification(uid, "Premium is active", `${result.username}.${DOMAIN} is on Premium until ${new Date(result.until).toDateString()} and can accept customer payments. Add your payout bank account if you have not yet.`, "success"); } catch {} }
     return result;
   }
 
@@ -202,10 +204,10 @@ function createPremium(ctx) {
       if (p.status === "paid" || p.status === "duplicate") return { already: true, payment: p };
       const o = (await c.query(`SELECT * FROM link_orders WHERE id=$1 FOR UPDATE`, [p.order_id])).rows[0];
       if (o.paid) { /* a second payment landed for an order that is already paid: record it so it can be refunded, never double-mark */
-        const d = (await c.query(`UPDATE link_order_payments SET status='duplicate',flw_tx_id=$2,paid_at=NOW(),reason='order_already_paid',updated_at=NOW() WHERE tx_ref=$1 RETURNING *`, [txRef, String(data.id || "")])).rows[0];
+        const d = (await c.query(`UPDATE link_order_payments SET status='duplicate',flw_tx_id=$2,method=$3,paid_at=NOW(),reason='order_already_paid',updated_at=NOW() WHERE tx_ref=$1 RETURNING *`, [txRef, String(data.id || ""), String(data.payment_type || "").slice(0, 30)])).rows[0];
         return { payment: d, duplicate: true, order: o };
       }
-      const d = (await c.query(`UPDATE link_order_payments SET status='paid',flw_tx_id=$2,paid_at=NOW(),reason='',updated_at=NOW() WHERE tx_ref=$1 RETURNING *`, [txRef, String(data.id || "")])).rows[0];
+      const d = (await c.query(`UPDATE link_order_payments SET status='paid',flw_tx_id=$2,method=$3,paid_at=NOW(),reason='',updated_at=NOW() WHERE tx_ref=$1 RETURNING *`, [txRef, String(data.id || ""), String(data.payment_type || "").slice(0, 30)])).rows[0];
       await c.query(`UPDATE link_orders SET paid=TRUE,updated_at=NOW() WHERE id=$1`, [o.id]);
       return { payment: d, order: o };
     });
@@ -258,7 +260,7 @@ function createPremium(ctx) {
     if (M === "POST" && path === "/api/link/premium/buy") {
       const rl = rateLimit(req, "link-premium:" + uid, 10, 600000); if (!rl.allowed) return rateLimitedResponse(res, rl);
       const b = await body(req), r = await buyPremium(uid, b, settings);
-      return out(res, { already: !!r.already, message: r.already ? "This payment was already processed." : "Premium is active.", siteId: r.siteId ?? Number(r.pay.site_id), premiumUntil: r.pay.expires_at, balance: r.balance ?? null });
+      return out(res, { already: !!r.already, message: r.already ? "This payment was already processed." : "Premium is active.", siteId: r.siteId ?? Number(r.pay.site_id), premiumUntil: r.until || null, expiresAt: r.pay.expires_at, balance: r.balance ?? null });
     }
     if (M === "GET" && path === "/api/link/banks") { if (!flwReady()) fail(503, "Payments are not available right now."); return out(res, { banks: await banks() }); }
     if (M === "POST" && path === "/api/link/payout/resolve") {
@@ -278,10 +280,22 @@ function createPremium(ctx) {
     }
     if (M === "GET" && path === "/api/link/payments") {
       const id = Number(q.get("id")) || 0, site = (await db(`SELECT id FROM link_sites WHERE id=$1 AND user_id=$2`, [id, uid])).rows[0]; if (!site) fail(404, "Website not found.");
-      const [rows, tot] = await Promise.all([
-        db(`SELECT p.id,p.tx_ref,p.amount,p.fee,p.status,p.paid_at,p.created_at,o.code,c.name FROM link_order_payments p JOIN link_orders o ON o.id=p.order_id JOIN link_contacts c ON c.id=o.contact_id WHERE p.site_id=$1 AND p.status<>'failed' ORDER BY p.id DESC LIMIT 100`, [site.id]),
-        db(`SELECT COUNT(*) FILTER(WHERE status='paid')::int n,COALESCE(SUM(amount) FILTER(WHERE status='paid'),0)::float gross,COALESCE(SUM(fee) FILTER(WHERE status='paid'),0)::float fees FROM link_order_payments WHERE site_id=$1`, [site.id])]);
-      return out(res, { payments: rows.rows.map(x => ({ id: Number(x.id), code: x.code, customer: x.name, amount: Number(x.amount), fee: Number(x.fee), status: x.status, paidAt: x.paid_at, createdAt: x.created_at })), totals: tot.rows[0] });
+      const days = Math.min(3650, Math.max(0, Number(q.get("days")) || 0)), status = ["paid", "pending", "duplicate"].includes(q.get("status")) ? q.get("status") : "";
+      const term = clean(q.get("q")).slice(0, 60).replace(/[%_\\]/g, ""), limit = Math.min(500, Math.max(1, Number(q.get("limit")) || 100));
+      const when = "COALESCE(p.paid_at,p.created_at)", args = [site.id];
+      let where = "p.site_id=$1 AND p.status IN ('paid','pending','duplicate')";
+      if (days) { args.push(days); where += ` AND ${when}>NOW()-($${args.length}::int*interval '1 day')`; }
+      const periodArgs = args.slice(), periodWhere = where;
+      if (status) { args.push(status); where += ` AND p.status=$${args.length}`; }
+      if (term) { args.push("%" + term + "%"); where += ` AND (c.name ILIKE $${args.length} OR o.code ILIKE $${args.length} OR c.phone ILIKE $${args.length} OR c.email ILIKE $${args.length})`; }
+      args.push(limit);
+      const [rows, tot, ser] = await Promise.all([
+        db(`SELECT p.id,p.tx_ref,p.amount,p.fee,p.status,p.method,p.paid_at,p.created_at,o.id order_id,o.code,c.name,c.phone,c.email FROM link_order_payments p JOIN link_orders o ON o.id=p.order_id JOIN link_contacts c ON c.id=o.contact_id WHERE ${where} ORDER BY ${when} DESC,p.id DESC LIMIT $${args.length}`, args),
+        db(`SELECT COUNT(*) FILTER(WHERE p.status='paid')::int n,COALESCE(SUM(p.amount) FILTER(WHERE p.status='paid'),0)::float gross,COALESCE(SUM(p.fee) FILTER(WHERE p.status='paid'),0)::float fees,COUNT(*) FILTER(WHERE p.status='pending')::int pending,COALESCE(SUM(p.amount) FILTER(WHERE p.status='pending'),0)::float pending_amount,COUNT(*) FILTER(WHERE p.status='duplicate')::int duplicates FROM link_order_payments p WHERE ${periodWhere}`, periodArgs),
+        db(`SELECT to_char(d.day,'YYYY-MM-DD') day,COALESCE(SUM(p.amount),0)::float amount FROM generate_series(CURRENT_DATE-13,CURRENT_DATE,interval '1 day') d(day) LEFT JOIN link_order_payments p ON p.site_id=$1 AND p.status='paid' AND p.paid_at::date=d.day::date GROUP BY d.day ORDER BY d.day`, [site.id])]);
+      const t = tot.rows[0];
+      return out(res, { payments: rows.rows.map(x => ({ id: Number(x.id), ref: x.tx_ref, orderId: Number(x.order_id), code: x.code, customer: x.name, phone: x.phone || "", email: x.email || "", amount: Number(x.amount), fee: Number(x.fee), net: round2(Number(x.amount) - Number(x.fee)), status: x.status, method: x.method || "", paidAt: x.paid_at, createdAt: x.created_at })),
+        totals: { ...t, net: round2(t.gross - t.fees) }, series: ser.rows });
     }
     return false;
   }
@@ -296,7 +310,7 @@ function createPremium(ctx) {
     return { ...t.rows[0], premiumSites: s.rows[0].active, premiumEver: s.rows[0].ever, recent: p.rows.map(x => ({ ...x, amount: Number(x.amount), fee: Number(x.fee) })) };
   }
 
-  return { ensureTables, ownerRoute, canPay, startPay, verifyPay, settle, onFlutterwave, reconcile, adminStats, payoutOf };
+  return { __buy: buyPremium, ensureTables, ownerRoute, canPay, startPay, verifyPay, settle, onFlutterwave, reconcile, adminStats, payoutOf };
 }
 
 module.exports = { createPremium, feeFor, isPremium, nameMatches, maskAccount, evaluateVerification, newTxRef, isLinkTxRef, TXREF_PREFIX, MIN_PAY };

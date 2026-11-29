@@ -125,3 +125,58 @@ test("references that are not ours are ignored and never reach Flutterwave", asy
   assert.equal((await prem.settle("WALLET-1")).status, "unknown"); assert.equal(st.flwCalls, 0);
   assert.deepEqual(await prem.onFlutterwave({ data: { tx_ref: "SOMETHING-ELSE" } }), { handled: false });
 });
+
+/* ---------- Premium is one plan that INCLUDES the website ---------- */
+const LG = require("./logic");
+const DAY = 86400000;
+function buyHarness(site, { dupe = null } = {}) {
+  const st = { debits: [], updates: [], payments: [], notes: [] };
+  const q = async (sql, args = []) => {
+    const s = sql.replace(/\s+/g, " ");
+    if (/^SELECT \* FROM link_payments WHERE reference=\$1/.test(s)) return { rows: dupe ? [dupe] : [] };
+    if (/^SELECT \* FROM link_sites WHERE id=\$1 AND user_id=\$2 FOR UPDATE/.test(s)) return { rows: site ? [{ ...site }] : [] };
+    if (/^UPDATE link_sites SET premium_until=\$2,expires_at=\$3/.test(s)) { st.updates.push({ premiumUntil: args[1], expiresAt: args[2], paid: args[3] }); return { rows: [] }; }
+    if (/^INSERT INTO link_payments/.test(s)) { const row = { reference: args[0], site_id: args[1], user_id: args[2], kind: "premium", days: args[3], amount: args[4], expires_at: args[5] }; st.payments.push(row); return { rows: [row] }; }
+    return { rows: [] };
+  };
+  const ctx = {
+    db: q, withTx: fn => fn({ query: q }), fail: (c, m, extra) => { const e = new Error(m); e.status = c; e.extra = extra; throw e; }, out: () => {}, body: async () => ({}), clean: v => String(v || "").trim(), send: () => {}, pubJson: () => {},
+    addNotification: async (u, t, m) => { st.notes.push({ t, m }); }, addFinancialLedger: async () => {}, debit: async (c, uid, amount, ref) => { st.debits.push({ uid, amount, ref }); return 1000; },
+    checkPin: async () => "", idemRef: (p, u, k) => p + ":" + u + ":" + k, cfg: async () => ({}), L: LG, DOMAIN: "boltiv.ng", rateLimit: () => ({ allowed: true }), rateLimitedResponse: () => {},
+    ensureBase: async () => {}, getUser: async () => ({}), flwReady: () => true, flw: async () => ({}),
+  };
+  const P2 = P.createPremium(ctx);
+  return { st, prem: P2 };
+}
+const SET = { premiumEnabled: true, premiumPrice: 5000, premiumDays: 100, premiumFeePct: 3 };
+
+test("upgrading a Standard website: one \u20a65,000 charge, website AND Premium both get 100 days", async () => {
+  const left = 20, site = { id: 1, user_id: "u1", username: "deekostore", status: "active", expires_at: new Date(Date.now() + left * DAY), premium_until: null };
+  const { st, prem } = buyHarness(site);
+  const t0 = Date.now();
+  const r = await prem.__buy("u1", { siteId: 1, transactionPin: "1234", idempotencyKey: "k1", expectedAmount: 5000 }, SET);
+  assert.equal(st.debits.length, 1); assert.equal(st.debits[0].amount, 5000);
+  const u = st.updates[0], dPrem = (new Date(u.premiumUntil) - t0) / DAY, dSite = (new Date(u.expiresAt) - t0) / DAY;
+  assert.ok(Math.abs(dPrem - 100) < 0.01, "premium = 100 days from now, got " + dPrem);
+  assert.ok(Math.abs(dSite - (left + 100)) < 0.01, "website keeps its " + left + " days and gains 100, got " + dSite);
+  assert.equal(u.paid, 5000); assert.equal(r.siteId, 1);
+});
+
+test("renewing an active Premium website adds 100 days to both, on top of what is left", async () => {
+  const t0 = Date.now(), site = { id: 1, user_id: "u1", username: "deekostore", status: "active", expires_at: new Date(t0 + 30 * DAY), premium_until: new Date(t0 + 30 * DAY) };
+  const { st, prem } = buyHarness(site);
+  await prem.__buy("u1", { siteId: 1, transactionPin: "1234", idempotencyKey: "k2", expectedAmount: 5000 }, SET);
+  const u = st.updates[0];
+  assert.ok(Math.abs((new Date(u.premiumUntil) - t0) / DAY - 130) < 0.01); assert.ok(Math.abs((new Date(u.expiresAt) - t0) / DAY - 130) < 0.01);
+});
+
+test("a stale price, a suspended website and a repeated request never charge twice", async () => {
+  const site = { id: 1, user_id: "u1", username: "x", status: "active", expires_at: new Date(Date.now() + DAY), premium_until: null };
+  let h = buyHarness(site);
+  await assert.rejects(() => h.prem.__buy("u1", { siteId: 1, idempotencyKey: "k3", expectedAmount: 8000 }, SET), /price changed/i); assert.equal(h.st.debits.length, 0);
+  h = buyHarness({ ...site, status: "suspended" });
+  await assert.rejects(() => h.prem.__buy("u1", { siteId: 1, idempotencyKey: "k4", expectedAmount: 5000 }, SET), /suspended/i); assert.equal(h.st.debits.length, 0);
+  h = buyHarness(site, { dupe: { reference: "x", user_id: "u1", site_id: 1, amount: 5000, expires_at: new Date() } });
+  const r = await h.prem.__buy("u1", { siteId: 1, idempotencyKey: "k5", expectedAmount: 5000 }, SET); assert.equal(r.already, true); assert.equal(h.st.debits.length, 0);
+  await assert.rejects(() => buyHarness(site).prem.__buy("u1", { siteId: 1, idempotencyKey: "k6" }, { ...SET, premiumEnabled: false }), /not available/i);
+});

@@ -1,0 +1,75 @@
+/* ==========================================================================
+   BOLTIV Link app (owner dashboard, wizard, payments): brand layer
+   "Moving Business Beyond Limits." Navy + gold, flat, no shadows.
+   Loaded AFTER the page's own styles. Styling only: no behaviour changes.
+   Customer websites (the templates people publish) are NOT affected.
+   ========================================================================== */
+:root{--g:#D6A92B;--g2:#F2CB62;--gd:#8A6508;--ink:#0A1736;--ln:#DFE4EF;--sf:#F3F5FA;--tx:#0B1530;--mu:#56617A;--cd:#FFFFFF;--sh:none}
+html[data-theme=dark]{--ln:rgba(255,255,255,.14);--sf:#0A1736;--tx:#F4F6FB;--mu:#E6EBF7;--cd:#102252;--sh:none;--gd:#F2CB62}
+
+body{font-family:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3,.stat b,.kpi b,.logo{font-family:"Sora","Figtree",system-ui,sans-serif}
+h1,h2,h3{letter-spacing:-.02em}
+.logo{letter-spacing:.14em;font-weight:700}
+
+/* ---- flat: no shadows, no glows, no blur ---- */
+*,*::before,*::after{box-shadow:none!important;text-shadow:none!important}
+.top{background:rgba(243,245,250,.96);backdrop-filter:none}
+html[data-theme=dark] .top{background:rgba(10,23,54,.96)}
+
+/* ---- buttons ---- */
+.btn{background:var(--g);color:#0A1736;border-radius:12px}
+.btn:not(:disabled):hover{background:var(--g2)}
+.btn.o{background:transparent;color:var(--tx);border:1.5px solid var(--ln)}
+.btn.o:hover{background:transparent;border-color:var(--tx)}
+.btn.k{background:#0A1736;color:#F2CB62}
+html[data-theme=dark] .btn.k{background:var(--g);color:#0A1736}
+.bar a.on,.seg2 button.on{background:var(--g);color:#0A1736}
+.bar a{border-radius:12px}
+.avatar,.pcell .main{background:var(--g);color:#0A1736}
+
+/* ---- cards, inputs ---- */
+.card{border-radius:18px}
+input,select,textarea{border-radius:12px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--g);outline-offset:1px}
+.tg2 span{background:#C7CEDD}
+.tg2 input:checked+span{background:var(--g)}
+
+/* ---- status chips ---- */
+.chip.w2{background:rgba(214,169,43,.18);color:#6B4D05}
+html[data-theme=dark] .chip.w2{background:rgba(242,203,98,.16);color:#F2CB62}
+.chip{background:#E3F4EA;color:#14703A}
+html[data-theme=dark] .chip{background:rgba(76,198,127,.16);color:#6FD9A0}
+.chip.x{background:#FDE8E8;color:#B42318}
+html[data-theme=dark] .chip.x{background:rgba(239,107,91,.18);color:#FF9A8D}
+.chip.n{background:rgba(86,97,122,.14);color:var(--mu)}
+
+/* ---- hero: flat navy with the bolt-cut stripe ---- */
+.hero{background:#0A1736;color:#fff;border-radius:24px}
+.hero>*{position:relative;z-index:1}
+.hero::after{content:"";position:absolute;right:-50px;top:-30px;width:220px;height:520px;background:linear-gradient(115deg,transparent 42%,#1F3B80 42%,#1F3B80 54%,transparent 54%);transform:skewX(-12deg);pointer-events:none;z-index:0}
+.hero h1{color:#fff}
+.hero p{color:rgba(255,255,255,.82)}
+.kick{color:var(--g2)}
+
+/* ---- selection states use outlines, not shadows ---- */
+.tc{border-radius:16px}
+.tc.on{border-color:var(--g);outline:3px solid rgba(214,169,43,.35);outline-offset:0}
+.tc .cat{color:var(--gd)}
+.sw button{box-shadow:none;outline:1.5px solid var(--ln);outline-offset:0}
+.sw button.on{outline:3px solid var(--g)}
+.frame{border-color:#0A1736;border-radius:34px}
+html[data-theme=dark] .frame{border-color:#16306B}
+
+/* ---- notices, toast, dialogs ---- */
+.banner{background:rgba(214,169,43,.14);border:1px solid rgba(214,169,43,.5);color:#5B4306;border-radius:14px}
+html[data-theme=dark] .banner{background:rgba(242,203,98,.12);border-color:rgba(242,203,98,.4);color:#F2CB62}
+.toast{background:#0A1736;color:#F2CB62;border:1px solid rgba(242,203,98,.35)}
+.modal{background:rgba(5,13,33,.62)}
+.sheet{border-radius:22px 22px 0 0}
+@media(min-width:700px){.sheet{border-radius:22px}}
+
+/* ---- charts and progress ---- */
+.spark i{background:var(--g)}
+.bar2 i,.steps i.on{background:var(--g)}
+.todo span,.sc .u{color:var(--gd)}

@@ -142,7 +142,7 @@ module.exports = function createLink(d) {
         const taken = (await db(`SELECT 1 FROM link_usernames WHERE username=$1`, [u])).rows.length > 0;
         return out(res, { available: !taken, username: u, reason: taken ? "This name is already taken." : "", url: `https://${u}.${DOMAIN}` });
       }
-      if (M === "GET" && path === "/api/link/pricing") return out(res, { price: settings.price, days: settings.days, enabled: settings.enabled, domain: DOMAIN, maxSites: settings.maxSites });
+      if (M === "GET" && path === "/api/link/pricing") return out(res, { price: settings.price, days: settings.days, enabled: settings.enabled, domain: DOMAIN, maxSites: settings.maxSites, premiumEnabled: settings.premiumEnabled, premiumPrice: settings.premiumPrice, premiumDays: settings.premiumDays, premiumFeePct: settings.premiumFeePct });
       if (M === "GET" && path === "/api/link/templates") return out(res, { templates: templateList() });
       const dm = /^\/api\/link\/demo\/([a-z]+)$/.exec(path);
       if (M === "GET" && dm) { /* public live demo of a template, shown on the public page and in the picker */

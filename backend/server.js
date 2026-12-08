@@ -6,6 +6,8 @@ const createCards=require("./payscribe-cards");
 const createBusinessManager=require("./business");
 const createLink=require("./link");
 
+fetch("https://api.ipify.org").then(r => r.text()).then(ip => console.log("Outbound IP:", ip)).catch(() => {});
+
 const PORT=process.env.PORT||3000;
 const DATABASE_URL=process.env.DATABASE_URL||"";
 const BACKEND_PUBLIC_URL=(process.env.BACKEND_PUBLIC_URL||"").replace(/\/+$/,"");

@@ -129,7 +129,9 @@ return {async handle(req,res,path){
       return true;
     }
     if(path==="/api/admin/gift-cards"){
-      if(req.method==="GET"){if(!await adminFromToken(req))return reply(401,{message:"Unauthorized."});return reply(200,{settings:await settings(),pending:(await db(`SELECT id,user_id,amount,bank,account_number,account_name,created_at FROM gift_card_withdrawals WHERE status='pending' ORDER BY created_at`)).rows});}
+      if(req.method==="GET"){if(!await adminFromToken(req))return reply(401,{message:"Unauthorized."});return reply(200,{settings:await settings(),
+        stats:(await db(`SELECT COUNT(*) FILTER(WHERE status='success')::int AS approved,COUNT(*) FILTER(WHERE status='checking')::int AS checking,COALESCE(SUM(amount) FILTER(WHERE status='success'),0) AS volume FROM gift_card_orders`)).rows[0],
+        orders:(await db(`SELECT user_id,card_name,face,amount,status,created_at FROM gift_card_orders ORDER BY created_at DESC LIMIT 30`)).rows,pending:(await db(`SELECT id,user_id,amount,bank,account_number,account_name,created_at FROM gift_card_withdrawals WHERE status='pending' ORDER BY created_at`)).rows});}
       const a=await requireAdminCsrf(req);if(!a.success)return reply(a.statusCode||403,a);
       const b=await body(req),margin=Number(b.margin);
       if(b.withdrawalId){

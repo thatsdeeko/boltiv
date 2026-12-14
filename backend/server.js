@@ -5,6 +5,9 @@ const {Pool}=require("pg");
 const createCards=require("./payscribe-cards");
 const createBusinessManager=require("./business");
 const createLink=require("./link");
+const createGiftCards=require("./gift-cards");
+function getGiftCards(){return global.__boltivGift||(global.__boltivGift=createGiftCards({db,pool,send,body,clean,userFromToken,verifyPassword,addFinancialLedger,addNotification,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf}));}
+setTimeout(()=>getGiftCards(),20000).unref(); // start the status poller after boot
 
 const PORT=process.env.PORT||3000;
 const DATABASE_URL=process.env.DATABASE_URL||"";
@@ -7457,6 +7460,11 @@ if(userHandled){
 return;
 }
 
+
+// BOLTIV Gift Card - see gift-cards.js
+if(path.startsWith("/api/giftcards/")||path==="/api/admin/gift-cards"||path==="/api/webhooks/vtugate"){
+await getGiftCards().handle(req,res,path);return;
+}
 
 /*
 BOLTIV USD CARDS (Payscribe) - see payscribe-cards.js

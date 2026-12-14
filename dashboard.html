@@ -163,7 +163,6 @@ body.modal-open{overflow:hidden!important}
 <div class="page boltiv-home">
 <div class="container">
 <header class="header home-header">
-<button type="button" id="bnOpen" aria-label="Open menu" aria-expanded="false" aria-controls="bnDrawer"><i></i><i></i><i></i></button>
 <a aria-label="BOLTIV dashboard" class="home-brand" href="/dashboard"><img alt="BOLTIV" src="assets/boltiv-logo-dark-2.webp"/><span>BOLTIV</span></a>
 <div class="home-header-actions"> <button aria-label="Switch to dark mode" class="icon-button theme-toggle" data-theme-toggle="" type="button"><svg class="tt-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"></path></svg><svg class="tt-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2.5 12h2M19.5 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"></path></svg></button> 
 <button aria-label="Notifications" class="icon-button notification-button" onclick="location.href='/notifications'">
@@ -172,7 +171,8 @@ body.modal-open{overflow:hidden!important}
 </svg>
 <b class="notification-badge" hidden="" id="notificationBadge">0</b>
 </button>
-<button class="profile-mini" id="profileButton" onclick="location.href='/profile'">U</button>
+<button type="button" id="bnOpen" aria-label="Open menu" aria-expanded="false" aria-controls="bnDrawer"><i></i><i></i><i></i></button>
+<button class="profile-mini" id="profileButton" hidden style="display:none!important" onclick="location.href='/profile'">U</button>
 </div>
 </header>
 
@@ -588,7 +588,7 @@ if(cfg&&cfg.success&&cfg.enabled===false)sec.hidden=true;
 });
 })();</script>
 <style id="boltiv-drawer">
-#bnOpen{display:flex;flex-direction:column;justify-content:center;gap:4px;width:42px;height:42px;padding:0 11px;margin-right:10px;border-radius:13px;border:1px solid rgba(212,175,55,.5);background:#0A1736;cursor:pointer;flex:0 0 auto}#bnOpen i{display:block;height:2px;border-radius:2px;background:#D4AF37}#bnOpen i:nth-child(2){width:70%}.home-header .home-brand{margin-right:auto}
+#bnOpen{display:flex;flex-direction:column;justify-content:center;gap:4px;width:42px;height:42px;padding:0 11px;border-radius:13px;border:1px solid rgba(212,175,55,.5);background:#0A1736;cursor:pointer;flex:0 0 auto}#bnOpen i{display:block;height:2px;border-radius:2px;background:#D4AF37}#bnOpen i:nth-child(2){width:70%}
 #bnShade{position:fixed;inset:0;z-index:10000;background:rgba(3,8,22,.62);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:.25s}
 #bnDrawer{position:fixed;top:0;bottom:0;left:0;z-index:10001;width:min(84vw,330px);overflow-y:auto;background:linear-gradient(180deg,#0A1736,#070f24);color:#fff;border-right:1px solid rgba(212,175,55,.4);transform:translateX(-102%);visibility:hidden;transition:transform .28s ease,visibility .28s;padding-bottom:30px}
 body.bn-on #bnShade{opacity:1;visibility:visible}body.bn-on #bnDrawer{transform:none;visibility:visible}body.bn-on{overflow:hidden}

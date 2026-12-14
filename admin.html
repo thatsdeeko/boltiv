@@ -1265,5 +1265,14 @@ document.addEventListener("click",async e=>{
 });
 </script>
 </div></main></div><script src="/boltiv-install.js?v=20261118-sw"></script>
+<section style="max-width:520px;margin:24px auto;padding:16px;border:1px solid #d4af37;border-radius:12px"><h3>BOLTIV Gift Card</h3><label><input type="checkbox" id="gcOn"> Enabled</label><br><label>Margin % <input type="number" id="gcMargin" min="0" max="50" step="0.1"></label> <button id="gcLoad">Load</button> <button id="gcSave" disabled>Save</button><h4>Pending withdrawals</h4><div id="gcPending">Tap Load.</div></section>
+<script>
+(()=>{const g=i=>document.getElementById(i);
+g("gcLoad").onclick=async()=>{try{const d=await api("/api/admin/gift-cards");g("gcOn").checked=d.settings.enabled;g("gcMargin").value=d.settings.margin;g("gcSave").disabled=false;
+g("gcPending").replaceChildren(...d.pending.map(w=>{const row=document.createElement("p");row.textContent=`₦${Number(w.amount).toLocaleString("en-NG")} · ${w.bank} · ${w.account_number} · ${w.account_name} · user ${w.user_id} `;
+for(const [label,action] of [["Paid","paid"],["Reject","reject"]]){const x=document.createElement("button");x.textContent=label;x.onclick=async()=>{if(!confirm(label+"?"))return;x.disabled=true;try{await api("/api/admin/gift-cards",{method:"POST",body:JSON.stringify({withdrawalId:w.id,action})});g("gcLoad").click()}catch(e){alert(e.message);x.disabled=false}};row.append(x)}return row}));
+if(!d.pending.length)g("gcPending").textContent="None.";}catch(e){alert(e.message)}};
+g("gcSave").onclick=async()=>{try{const d=await api("/api/admin/gift-cards",{method:"POST",body:JSON.stringify({enabled:g("gcOn").checked,margin:Number(g("gcMargin").value)})});alert(d.message)}catch(e){alert(e.message)}};})();
+</script>
 </body>
 </html>

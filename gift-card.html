@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><script src="/boltiv-theme.js?v=20261004-dark2"></script><link href="/boltiv-theme.css?v=20261004-dark2" rel="stylesheet"/><script src="/boltiv-api-config.js?v=1"></script>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>BOLTIV Gift Card</title>
+<link href="style.css?v=20261004-dark" rel="stylesheet"/><link href="app-brand.css?v=20261127-brand" rel="stylesheet"/><script src="transaction-pin.js?v=20261004-dark"></script><script>boltivRequireAuth();</script>
+<style>.gc{max-width:480px;margin:auto;padding:20px 16px 90px}.gc input,.gc select,.gc button{width:100%;box-sizing:border-box;padding:14px;margin:6px 0;border-radius:12px;border:1px solid #d4af3766;background:transparent;color:inherit;font:inherit}.gc option{color:#111}.gc button{background:#D4AF37;color:#111;font-weight:800}.gc button:disabled{opacity:.5}.gc .o{padding:10px 0;border-bottom:1px solid #8883;font-size:13px}</style></head>
+<body><main class="gc"><a href="/dashboard">← Back</a><h1>BOLTIV Gift Card</h1><p><a href="/boltiv-gift-card">How it works</a></p><p>Sell your gift card. Your gift card balance is credited once it’s approved.</p>
+<h2>Balance: <span id="bal">₦0</span></h2>
+<details><summary>Withdraw</summary><input id="wamt" type="number" inputmode="decimal" placeholder="Amount (₦)"/><button id="towallet">Move to wallet</button><p>Or send to your bank (minimum ₦1,000):</p><input id="bank" placeholder="Bank name"/><input id="acct" inputmode="numeric" maxlength="10" placeholder="Account number"/><input id="aname" placeholder="Account name"/><button id="tobank">Withdraw to bank</button><p id="wmsg" role="status"></p><div id="wlist"></div></details>
+<h2>Sell a card</h2><select id="card"><option value="">Choose a card</option></select><select id="sku"></select>
+<input id="val" type="number" inputmode="decimal" placeholder="Card value (e.g. 20)"/><button id="check">Check rate</button><p id="msg" role="status"></p>
+<div id="sell" hidden><input id="code" placeholder="Card code" autocomplete="off"/><input id="pin" placeholder="Card PIN (if any)" autocomplete="off"/><input id="cvv" placeholder="CVV (if any)" autocomplete="off"/>
+<label>Card photos (up to 2, needed for physical cards)<input id="photo" type="file" accept="image/*" multiple/></label><button id="go">Sell card</button></div>
+<h2>My cards</h2><div id="list"></div></main>
+<script>
+const $=i=>document.getElementById(i),money=n=>"₦"+Number(n).toLocaleString("en-NG");
+let skus=[],amount=0,rid="";
+async function api(p,b){const r=await fetch(window.BOLTIV_API_BASE+"/api/giftcards/"+p,{method:b?"POST":"GET",headers:{"Content-Type":"application/json",Authorization:"Bearer "+(boltivMemoryStorage.getItem("boltivAuthToken")||"")},body:b?JSON.stringify(b):undefined});const d=await r.json().catch(()=>({}));if(!d.success)throw new Error(d.message||"Something went wrong.");return d}
+const say=t=>$("msg").textContent=t;
+const opt=(s,v,t)=>s.add(new Option(t,v));
+const picked=()=>({card_id:$("card").value,sku_id:$("sku").value,card_balance:$("val").value,cardName:$("card").selectedOptions[0].text});
+const reset=()=>{$("sell").hidden=true;rid=""};
+$("card").onchange=async()=>{reset();$("sku").length=0;try{skus=(await api("skus",{card_id:$("card").value})).items;skus.forEach(s=>opt($("sku"),s.card_category_id,`${s.country_code} · ${s.card_type_name} · ${s.speed_name} (${+s.min_balance}-${+s.max_balance})`))}catch(e){say(e.message)}};
+$("sku").onchange=$("val").oninput=reset;
+$("check").onclick=async()=>{reset();say("Checking…");try{amount=(await api("rate",picked())).amount;rid=crypto.randomUUID().slice(0,30);say("You’ll receive about "+money(amount)+". The final amount is fixed at approval.");$("sell").hidden=false}catch(e){say(e.message)}};
+const shrink=async f=>{const i=await createImageBitmap(f),k=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.7)};
+$("go").onclick=async()=>{const pin=await boltivGetTransactionPin();if(!pin)return;$("go").disabled=true;say("Submitting…");try{const images=await Promise.all([...$("photo").files].slice(0,2).map(shrink));const d=await api("sell",{...picked(),code:$("code").value.trim(),pin:$("pin").value,cvv:$("cvv").value,images,expected:amount,requestId:rid,transactionPin:pin});say(d.message);["code","pin","cvv","photo"].forEach(i=>$(i).value="");reset();history_()}catch(e){say(e.message)}$("go").disabled=false};
+async function history_(){try{const {items}=await api("orders");$("list").replaceChildren(...items.map(o=>{const e=document.createElement("div");e.className="o";e.textContent=`${o.card_name} ${+o.face} · ${money(o.amount)} · ${o.status}${o.fail_reason?" — "+o.fail_reason:""}`;return e}))}catch(e){}}
+async function balance(){try{const d=await api("balance");$("bal").textContent=money(d.balance);$("wlist").replaceChildren(...d.withdrawals.map(w=>{const e=document.createElement("div");e.className="o";e.textContent=`${w.kind==="bank"?"Bank":"Wallet"} · ${money(w.amount)} · ${w.status}`;return e}))}catch(e){}}
+async function take(kind){const transactionPin=await boltivGetTransactionPin();if(!transactionPin)return;$("towallet").disabled=$("tobank").disabled=true;try{const d=await api("withdraw",{kind,amount:$("wamt").value,bank:$("bank").value,accountNumber:$("acct").value.trim(),accountName:$("aname").value,transactionPin});$("wmsg").textContent=d.message;$("wamt").value="";balance()}catch(e){$("wmsg").textContent=e.message}$("towallet").disabled=$("tobank").disabled=false}
+$("towallet").onclick=()=>take("wallet");$("tobank").onclick=()=>take("bank");
+balance();history_();
+api("cards").then(d=>d.items.forEach(c=>opt($("card"),c.card_id,c.name))).catch(e=>say(e.message));
+</script></body></html>

@@ -40,7 +40,8 @@ async function settle(ref,o){
     if(!g||g.status!=="checking"){await c.query("ROLLBACK");return;}
     const ok=o.status==="success"&&o.credited===true,bad=o.status==="failed";
     const amount=ok?net(o.payout,g.margin_pct):Number(g.amount);
-    if(ok)await c.query(`UPDATE gift_card_orders SET to_balance=TRUE WHERE reference=$1`,[ref]);
+    if(ok&&!(amount>0))throw new Error("Invalid payout for "+ref);
+    await c.query(`UPDATE gift_card_orders SET status=$2,amount=$3,order_no=COALESCE($4,order_no),fail_reason=$5,to_balance=$6,updated_at=NOW() WHERE reference=$1`,[ref,ok?"success":bad?"failed":"checking",amount,o.order_no||null,bad?clean(o.fail_reason)||"Card rejected.":null,ok]);
     await c.query("COMMIT");
     if(ok||bad)addNotification(g.user_id,ok?"Gift card approved":"Gift card rejected",ok?`₦${amount.toLocaleString("en-NG")} added to your gift card balance.`:clean(o.fail_reason)||"Your card was not accepted.","transaction")?.catch?.(()=>{});
   }catch(e){await c.query("ROLLBACK").catch(()=>{});throw e;}finally{c.release();}

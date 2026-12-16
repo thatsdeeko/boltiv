@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>BOLTIV Wrapped</title>
+<script src="/boltiv-api-config.js?v=1"></script><script src="boltiv-client.js?v=20260820-nostorage"></script><script src="boltiv-lock.js?v=20261010-pm"></script>
+<style>
+:root{--navy:#0A1736;--blue:#1747c9;--gold:#D4AF37}
+*{box-sizing:border-box;margin:0}body{background:#050b1c;color:#fff;font-family:system-ui,sans-serif;height:100dvh;display:flex;justify-content:center;overflow:hidden}
+#app{position:relative;width:min(100%,460px);height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 22px calc(env(safe-area-inset-bottom) + 18px);background:var(--navy);transition:background .6s}
+#app.t1{background:var(--blue)}#app.t2{background:var(--gold);color:var(--navy)}
+#bars{display:flex;gap:4px}#bars i{flex:1;height:3px;border-radius:2px;background:rgba(128,140,170,.45);overflow:hidden}#bars b{display:block;height:100%;width:0;background:currentColor}
+header{display:flex;justify-content:space-between;margin-top:12px;font-weight:800}header a{color:inherit;text-decoration:none;font-size:26px;line-height:1}
+#slide{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:safe center;gap:18px}
+#slide>*{animation:in .7s cubic-bezier(.2,.8,.2,1) both}#slide>:nth-child(2){animation-delay:.25s}#slide>:nth-child(n+3){animation-delay:.6s}
+@keyframes in{from{opacity:0;transform:translateY(36px) scale(.94)}}
+h1{font-size:clamp(34px,10vw,46px);line-height:1.05;letter-spacing:-.02em}.big{font-size:clamp(52px,17vw,82px);font-weight:900;line-height:1;letter-spacing:-.04em;color:var(--gold);overflow-wrap:anywhere}#app.t2 .big{color:var(--navy)}
+p{font-size:18px;line-height:1.45}li{list-style:none;display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid rgba(160,170,200,.3)}ul{padding:0}
+nav{display:flex;gap:10px}button,.btn{flex:1;min-height:48px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:700 15px system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.solid{background:var(--gold);border-color:var(--gold);color:var(--navy)}label{display:flex;gap:8px;align-items:center}canvas{width:auto;max-width:100%;max-height:46vh;align-self:center;border-radius:14px}
+@media(prefers-reduced-motion:reduce){#slide>*{animation:none}}
+</style></head><body><main id="app"><div id="bars"></div><header><span>BOLTIV Wrapped</span><a href="/dashboard" aria-label="Close">×</a></header><section id="slide" aria-live="polite"><p>Putting your story together…</p></section><nav id="nav"></nav></main>
+<script>
+(()=>{const $=id=>document.getElementById(id),esc=v=>String(v).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),naira=n=>"₦"+Math.round(n).toLocaleString("en-NG");
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;let D,slides=[],i=0,timer,showAmount=false;
+async function load(){
+  const t=window.boltivMemoryStorage&&boltivMemoryStorage.getItem("boltivAuthToken");
+  const r=await fetch(window.BOLTIV_API_BASE+"/api/wrapped",{credentials:"include",cache:"no-store",headers:t?{Authorization:"Bearer "+t}:{}});
+  if(r.status===401)return location.replace("/login");
+  const d=await r.json();if(!r.ok)throw Error(d.message);D=d;build();go(0);
+}
+function build(){
+  const s=D.stats,soFar=D.final?"":" so far";
+  const add=h=>slides.push(h);
+  add(`<h1>${esc(D.name)}, this is your ${D.year} Wrapped</h1><p>1 October to 31 December${soFar}. Tap to move through your story.</p>`);
+  if(!s.count){
+    add(`<h1>A blank page, and it’s all yours</h1><p>You haven’t made a purchase in this period${D.final?"":" yet"}.</p>`);
+    add(`<h1>Your story can start today</h1><p>Airtime, data, bills and more are a few taps away.</p><a class="btn solid" data-stop href="/all-services">Explore services</a>`);
+  }else{
+    add(`<p>You spent</p><div class="big">${naira(s.total)}</div><p>across ${s.count} successful purchase${s.count>1?"s":""} on ${s.activeDays} day${s.activeDays>1?"s":""}.</p>`);
+    add(`<p>Your favourite service</p><div class="big">${esc(s.services[0].name)}</div><ul>${s.services.slice(0,5).map(x=>`<li><span>${esc(x.name)} × ${x.count}</span><b>${naira(x.total)}</b></li>`).join("")}</ul>`);
+    add(`<p>Your biggest single purchase</p><div class="big">${naira(s.biggest.amount)}</div><p>on ${esc(s.biggest.name)}. ${s.topMonth} was your biggest month.</p>`);
+    add(`<p>Your spending rank</p><div class="big">#${D.rank.position.toLocaleString()}</div><p>out of ${D.rank.total.toLocaleString()} spending customer${D.rank.total>1?"s":""} on BOLTIV${soFar}.</p>`);
+    add(`<p>Your BOLTIV personality</p><div class="big">${esc(D.personality.title)}</div><p>${esc(D.personality.text)}</p>`);
+    add(`<h1>Badges you earned</h1><ul>${D.achievements.map(a=>`<li><b>${a.title}</b><span>${a.text}</span></li>`).join("")}</ul>`);
+  }
+  add("share");
+  $("bars").innerHTML=slides.map(()=>"<i><b></b></i>").join("");
+}
+function go(n){
+  i=Math.max(0,Math.min(slides.length-1,n));clearTimeout(timer);const share=slides[i]==="share";
+  $("app").className=share?"":["","t1","t2"][i%3];
+  $("slide").innerHTML=share?`<canvas id="card" width="1080" height="1350" aria-label="Your share card"></canvas>${D.stats.count?`<label><input type="checkbox" id="amt"${showAmount?" checked":""}> Show my spending on the card</label>`:""}`:slides[i];
+  [...$("bars").querySelectorAll("b")].forEach((b,k)=>{b.getAnimations().forEach(a=>a.cancel());b.style.width=k<i||(k===i&&(share||still))?"100%":"0"});
+  if(!share&&!still){$("bars").querySelectorAll("b")[i].animate([{width:0},{width:"100%"}],{duration:7000,fill:"forwards"});timer=setTimeout(()=>go(i+1),7000);}
+  $("nav").innerHTML=share?`<button id="back">Replay</button><button id="save">Download</button><button id="wa" class="solid">WhatsApp</button>`:`<button id="back">Back</button><button id="next" class="solid">Next</button>`;
+  $("back").onclick=()=>go(share?0:i-1);
+  if(!share){$("next").onclick=()=>go(i+1);return;}
+  draw();if($("amt"))$("amt").onchange=e=>{showAmount=e.target.checked;draw()};
+  $("save").onclick=save;$("wa").onclick=whatsapp;
+}
+function draw(){
+  const c=$("card").getContext("2d"),s=D.stats,g=c.createLinearGradient(0,0,1080,1350);g.addColorStop(0,"#1747c9");g.addColorStop(.7,"#0A1736");c.fillStyle=g;c.fillRect(0,0,1080,1350);
+  const text=(v,y,size,color="#fff")=>{c.fillStyle=color;do{c.font=`800 ${size}px system-ui,sans-serif`;size-=4}while(c.measureText(v).width>920);c.fillText(v,80,y)};
+  text("BOLTIV",140,60,"#D4AF37");text(`Wrapped ${D.year}`,215,48);text(D.name,360,80);text(D.personality.title,480,100,"#D4AF37");
+  const rows=s.count?[["Favourite service",s.services[0].name],["Spending rank",`#${D.rank.position} of ${D.rank.total}`],["Purchases",String(s.count)],...(showAmount?[["Total spent",naira(s.total)]]:[])]:[["My story","Just getting started"]];
+  rows.forEach((r,k)=>{text(r[0],610+k*165,36,"#b9c6ee");text(r[1],685+k*165,68)});
+  text("boltiv.ng",1280,44,"#D4AF37");
+}
+const file=()=>new Promise(ok=>$("card").toBlob(b=>ok(new File([b],`boltiv-wrapped-${D.year}.png`,{type:"image/png"}))));
+async function save(){const a=document.createElement("a"),f=await file();a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
+async function whatsapp(){
+  const msg=`My BOLTIV Wrapped ${D.year}: I’m ${D.personality.title}. See yours at https://boltiv.ng`,f=await file();
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:msg});return}catch(e){if(e.name==="AbortError")return}}
+  await save();location.href="https://wa.me/?text="+encodeURIComponent(msg);
+}
+$("slide").onclick=e=>{if(!D||slides[i]==="share"||e.target.closest("[data-stop]"))return;go(e.clientX<innerWidth/2?i-1:i+1)};
+addEventListener("keydown",e=>{if(D&&e.key==="ArrowRight")go(i+1);if(D&&e.key==="ArrowLeft")go(i-1)});
+load().catch(e=>{$("slide").innerHTML=`<p>${esc(e.message||"Could not load Wrapped.")}</p><a class="btn" href="/dashboard">Back to dashboard</a>`});
+})();
+</script></body></html>

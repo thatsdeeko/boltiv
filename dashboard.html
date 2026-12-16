@@ -604,5 +604,8 @@ body.bn-on #bnShade{opacity:1;visibility:visible}body.bn-on #bnDrawer{transform:
 <script>(()=>{const o=document.getElementById("bnOpen"),set=v=>{document.body.classList.toggle("bn-on",v);o.setAttribute("aria-expanded",v);if(v)setTimeout(()=>document.getElementById("bnClose").focus(),300)};
 o.onclick=()=>set(true);document.getElementById("bnClose").onclick=document.getElementById("bnShade").onclick=()=>set(false);
 addEventListener("keydown",e=>{if(e.key==="Escape")set(false)});addEventListener("pageshow",()=>set(false))})();</script>
+<script>(()=>{const t=window.boltivMemoryStorage&&boltivMemoryStorage.getItem("boltivAuthToken");
+fetch(window.BOLTIV_API_BASE+"/api/wrapped/status",{credentials:"include",cache:"no-store",headers:t?{Authorization:"Bearer "+t}:{}}).then(r=>r.json()).then(d=>{const n=document.querySelector("#bnDrawer nav");if(!d.enabled||!n)return;
+n.insertAdjacentHTML("afterbegin",'<a href="/wrapped"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></svg></span>Wrapped '+Number(d.year)+'</a>')}).catch(()=>{})})();</script>
 </body>
 </html>

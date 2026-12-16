@@ -125,6 +125,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 <button data-page="services">◈ Services</button>
 <button data-page="cards">▭ Cards</button>
 <button data-page="giftcard">🎁 Gift Card</button>
+<button data-page="wrapped">✦ Wrapped</button>
 <button data-page="business">▤ Business Manager</button>
 <button data-page="smsid">✉ SMS Sender IDs</button>
 <button data-page="agent-pricing">₦ Agent Pricing</button>
@@ -264,6 +265,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 <div class="section"><div class="section-head"><h2>RECENT CARD ORDERS</h2><button class="btn" onclick="loadCards()">REFRESH</button></div><div class="section-body" id="cdOrders"><div class="loading">Loading...</div></div></div>
 </section>
 <style>.gcx{color:#171717}.gcx-hero{padding:24px;border-radius:22px;background:linear-gradient(135deg,#0A1736,#1b2f66);color:#fff;border:1px solid #D4AF37;margin-bottom:14px}.gcx-hero small{color:#D4AF37;letter-spacing:.18em;font-weight:900}.gcx-hero h2{margin:8px 0 4px;color:#fff}.gcx-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.gcx-card{background:#fff;border:1px solid #e8e3d2;border-radius:18px;padding:16px;margin-bottom:14px}.gcx-stats .gcx-card{margin:0}.gcx-card b{display:block;font-size:20px;margin-top:6px}.gcx-card h3{margin:0 0 12px}.gcx-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.gcx #gcOn{width:22px;height:22px;margin:0;flex:0 0 auto}.gcx #gcMargin{width:100%;box-sizing:border-box;margin:6px 0 12px}.gcx-item{border-top:1px solid #eee;padding:12px 0;font-size:13px;line-height:1.7;word-break:break-word}.gcx-item button{margin:8px 8px 0 0}</style>
+<section class="page" id="page-wrapped"><div class="section-head"><h2>BOLTIV WRAPPED</h2></div>
+<p style="margin-bottom:12px">Covers 1 October to 31 December of the chosen year. When off, it is hidden from all users.</p>
+<p><label>Status <select id="wrOn"><option value="false">Off</option><option value="true">On</option></select></label> <label>Year <input id="wrYear" type="number" min="2026" max="2100"></label> <button class="btn" id="wrSave">SAVE</button></p>
+<p id="wrInfo" style="margin-top:12px"></p></section>
 <section class="page" id="page-giftcard"><div class="gcx">
 <div class="gcx-hero"><small>BOLTIV</small><h2>Gift Card</h2><div>Sales, pricing and bank withdrawals</div></div>
 <div class="gcx-stats" id="gcStats"></div>
@@ -885,8 +890,10 @@ async function refundCardOrder(ref){
   if(!confirm('Refund this order to the customer wallet?\n\nOnly do this if the card or top-up does NOT appear in the Payscribe dashboard. If Payscribe did process it, refunding means you pay for it twice.'))return;
   try{const d=await api('/api/admin/cards/refund',{method:'POST',body:JSON.stringify({reference:ref})});showMsg(d.message||'Done.',true);loadCards()}catch(e){showMsg(e.message)}
 }
+async function loadWrapped(o){try{const d=await api('/api/admin/wrapped',o);$('wrOn').value=String(d.settings.enabled);$('wrYear').value=d.settings.year;$('wrInfo').textContent=d.spenders+' customers have spending in this period.';if(o)showMsg('Wrapped settings saved.',true);}catch(e){$('wrInfo').textContent=e.message;}}
+$('wrSave').onclick=()=>loadWrapped({method:'POST',body:JSON.stringify({enabled:$('wrOn').value==='true',year:Number($('wrYear').value)})});
 async function loadAll(){
-  await Promise.allSettled([loadStats(),loadMe(),loadAdminWallet(),loadUsers(),loadPayments(),loadTransactions(),loadSupport(),loadAudit(),loadServices(),loadSecurity(),loadSettings(),loadAnalytics(),loadReconciliation(),loadLedger(),loadFlutterwaveCashReconciliation(),loadAlerts()]);
+  await Promise.allSettled([loadStats(),loadMe(),loadAdminWallet(),loadUsers(),loadPayments(),loadTransactions(),loadSupport(),loadAudit(),loadServices(),loadSecurity(),loadSettings(),loadAnalytics(),loadReconciliation(),loadLedger(),loadFlutterwaveCashReconciliation(),loadAlerts(),loadWrapped()]);
 }
 async function loadStats(){
  try{

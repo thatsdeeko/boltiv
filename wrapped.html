@@ -1,21 +1,35 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>BOLTIV Wrapped</title>
 <script src="/boltiv-api-config.js?v=1"></script><script src="boltiv-client.js?v=20260820-nostorage"></script><script src="boltiv-lock.js?v=20261010-pm"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#0A1736;--blue:#1747c9;--gold:#D4AF37}
-*{box-sizing:border-box;margin:0}body{background:#050b1c;color:#fff;font-family:system-ui,sans-serif;height:100dvh;display:flex;justify-content:center;overflow:hidden}
-#app{position:relative;width:min(100%,460px);height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 22px calc(env(safe-area-inset-bottom) + 18px);background:var(--navy);transition:background .6s}
-#app.t1{background:var(--blue)}#app.t2{background:var(--gold);color:var(--navy)}
-#bars{display:flex;gap:4px}#bars i{flex:1;height:3px;border-radius:2px;background:rgba(128,140,170,.45);overflow:hidden}#bars b{display:block;height:100%;width:0;background:currentColor}
-header{display:flex;justify-content:space-between;margin-top:12px;font-weight:800}header a{color:inherit;text-decoration:none;font-size:26px;line-height:1}
-#slide{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:safe center;gap:18px}
-#slide>*{animation:in .7s cubic-bezier(.2,.8,.2,1) both}#slide>:nth-child(2){animation-delay:.25s}#slide>:nth-child(n+3){animation-delay:.6s}
-@keyframes in{from{opacity:0;transform:translateY(36px) scale(.94)}}
-h1{font-size:clamp(34px,10vw,46px);line-height:1.05;letter-spacing:-.02em}.big{font-size:clamp(52px,17vw,82px);font-weight:900;line-height:1;letter-spacing:-.04em;color:var(--gold);overflow-wrap:anywhere}#app.t2 .big{color:var(--navy)}
-p{font-size:18px;line-height:1.45}li{list-style:none;display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid rgba(160,170,200,.3)}ul{padding:0}
-nav{display:flex;gap:10px}button,.btn{flex:1;min-height:48px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font:700 15px system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
-.solid{background:var(--gold);border-color:var(--gold);color:var(--navy)}label{display:flex;gap:8px;align-items:center}canvas{width:auto;max-width:100%;max-height:46vh;align-self:center;border-radius:14px}
-@media(prefers-reduced-motion:reduce){#slide>*{animation:none}}
-</style></head><body><main id="app"><div id="bars"></div><header><span>BOLTIV Wrapped</span><a href="/dashboard" aria-label="Close">×</a></header><section id="slide" aria-live="polite"><p>Putting your story together…</p></section><nav id="nav"></nav></main>
+:root{--ink:#0d0d0f;--coal:#17171a;--ivory:#f5f1e6;--mute:#aaa598;--gold:#c9a55a;--line:#f5f1e624;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}body{background:var(--ink);color:var(--ivory);font-family:Manrope,system-ui,sans-serif;overflow:hidden}
+#app{height:100%;height:100dvh;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:clamp(8px,1.6vh,20px);width:min(100%,1280px);margin:auto;padding:max(14px,env(safe-area-inset-top)) max(clamp(18px,5vw,64px),env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(clamp(18px,5vw,64px),env(safe-area-inset-left))}
+#bars{display:flex;gap:5px}#bars i{flex:1;height:3px;border-radius:3px;background:var(--line);overflow:hidden}#bars b{display:block;height:100%;width:0;background:var(--gold)}
+header{display:flex;justify-content:space-between;align-items:center}header img{height:30px;width:30px;object-fit:contain;vertical-align:middle;margin-right:10px}header span{font-weight:800}header a{color:inherit;text-decoration:none;font-size:28px;width:44px;height:44px;display:grid;place-items:center}
+#slide{container-type:size;min-height:0;overflow:hidden auto;touch-action:pan-y;display:flex}
+.scene{margin:auto;width:100%;display:grid;gap:clamp(14px,3.5cqh,40px);align-items:center}
+.copy{display:grid;gap:clamp(10px,2.2cqh,22px);min-width:0;animation:in .6s cubic-bezier(.2,.8,.2,1) both}
+h1{font-size:clamp(28px,min(9cqi,8cqh),68px);line-height:1.08;letter-spacing:-.03em}
+.big{font-size:clamp(36px,min(13cqi,13cqh),104px);font-weight:800;line-height:1;letter-spacing:-.045em;color:var(--gold);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+p{font-size:clamp(15px,min(4.3cqi,2.8cqh),21px);line-height:1.5;color:var(--mute)}
+ul{list-style:none}li{display:flex;justify-content:space-between;gap:16px;padding:clamp(7px,1.6cqh,15px) 0;border-bottom:1px solid var(--line);font-size:clamp(13px,3.6cqi,17px)}li span:last-child{text-align:right}
+.art{width:min(58cqi,30cqh);aspect-ratio:1;justify-self:center;order:-1;position:relative;display:grid;place-items:center;text-align:center;animation:in .8s .15s both}
+.art svg{position:absolute;inset:0;transform:rotate(-90deg)}.art circle{fill:none;stroke-width:2}.art .v{stroke:var(--gold);stroke-width:5;stroke-linecap:round;animation:ring 1.4s .2s cubic-bezier(.2,.8,.2,1) both}
+.art b{font-size:clamp(20px,min(11cqi,6cqh),54px)}.art small{display:block;color:var(--mute);font-size:12px}
+@keyframes ring{from{stroke-dasharray:0 100}}@keyframes in{from{opacity:0;transform:translateY(18px)}}
+nav{display:flex;gap:12px;justify-content:flex-end}button,.btn{flex:1;max-width:220px;min-height:48px;padding:0 18px;border:1px solid var(--line);border-radius:12px;background:var(--coal);color:var(--ivory);font:800 15px Manrope,system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+button:disabled{opacity:.35}.scene:has(canvas) .btn,.copy button{max-width:none;flex:none}.solid{background:var(--gold);color:var(--ink);border-color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+label{display:flex;gap:10px;align-items:center;min-height:44px}
+canvas{display:block;justify-self:center;width:min(100%,62cqh);height:auto;border-radius:14px;box-shadow:0 20px 50px #0009}
+.load{margin:auto;width:min(70%,320px);height:4px;background:linear-gradient(90deg,var(--line),var(--gold),var(--line));background-size:200%;animation:load 1.2s linear infinite}@keyframes load{to{background-position:-200%}}
+@container (min-width:720px){.scene.split{grid-template-columns:1.25fr 1fr;gap:8cqi}.split .art{order:0;width:min(34cqi,70cqh)}h1{font-size:clamp(36px,min(5.6cqi,11cqh),72px)}.big{font-size:clamp(44px,min(7cqi,16cqh),104px)}canvas{width:min(100%,72cqh)}}
+@container (max-height:420px) and (min-width:520px){.scene.split{grid-template-columns:1.4fr 1fr}.split .art{order:0;width:min(30cqi,75cqh)}h1{font-size:clamp(24px,9cqh,36px)}.big{font-size:clamp(32px,14cqh,56px)}canvas{width:auto;height:96cqh}}
+@container (max-width:719px){canvas{width:min(100%,42cqh)}.scene:has(canvas) h1{display:none}.scene:has(canvas){gap:10px}}
+@container (max-height:640px) and (max-width:719px){.scene:has(ul) .art{display:none}li{padding:6px 0;font-size:13px}}
+@container (max-height:420px){li{padding:3px 0;font-size:12px}.scene:has(ul) h1{font-size:20px}.scene:has(ul) .copy{gap:4px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main id="app"><div id="bars"></div><header><span><img src="assets/boltiv-logo-dark-2.webp" alt="">Wrapped</span><a href="/dashboard" aria-label="Close">×</a></header><section id="slide" aria-live="polite"><div class="load" role="status" aria-label="Loading your story"></div></section><nav id="nav"></nav></main>
 <script>
 (()=>{const $=id=>document.getElementById(id),esc=v=>String(v).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"),naira=n=>"₦"+Math.round(n).toLocaleString("en-NG");
 const still=matchMedia("(prefers-reduced-motion:reduce)").matches;let D,slides=[],i=0,timer,showAmount=false;
@@ -25,43 +39,60 @@ async function load(){
   if(r.status===401)return location.replace("/login");
   const d=await r.json();if(!r.ok)throw Error(d.message);D=d;build();go(0);
 }
+function art(share,big,small){return `<div class="art" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" stroke="#f5f1e624"/><circle cx="50" cy="50" r="40" stroke="#c9a55a40" stroke-dasharray="1 3"/><circle class="v" cx="50" cy="50" r="47" pathLength="100" stroke-dasharray="${Math.max(1,Math.min(100,share*100))} 100"/></svg><div><b>${big}</b><small>${small}</small></div></div>`}
+const scene=(copy,a="")=>`<div class="scene${a?" split":""}"><div class="copy">${copy}</div>${a}</div>`;
+const count=(n,money)=>`<div class="big" data-n="${n}"${money?" data-money":""}>${money?naira(n):n.toLocaleString()}</div>`;
 function build(){
-  const s=D.stats,soFar=D.final?"":" so far";
-  const add=h=>slides.push(h);
-  add(`<h1>${esc(D.name)}, this is your ${D.year} Wrapped</h1><p>1 October to 31 December${soFar}. Tap to move through your story.</p>`);
+  const s=D.stats,soFar=D.final?"":" so far",many=(n,w)=>`${n.toLocaleString()} ${w}${n===1?"":"s"}`;
+  const add=(c,a)=>slides.push(scene(c,a));
+  add(`<h1>${esc(D.name)}, this is your ${D.year} Wrapped</h1><p>1 October to 31 December${soFar}. Tap, swipe or use the buttons.</p>`,art(.75,D.year,"your story"));
   if(!s.count){
-    add(`<h1>A blank page, and it’s all yours</h1><p>You haven’t made a purchase in this period${D.final?"":" yet"}.</p>`);
+    add(`<h1>A blank page, and it’s all yours</h1><p>You haven’t made a purchase in this period${D.final?"":" yet"}. You are one of ${many(D.members,"BOLTIV user")}.</p>`,art(0,"0","purchases"));
     add(`<h1>Your story can start today</h1><p>Airtime, data, bills and more are a few taps away.</p><a class="btn solid" data-stop href="/all-services">Explore services</a>`);
   }else{
-    add(`<p>You spent</p><div class="big">${naira(s.total)}</div><p>across ${s.count} successful purchase${s.count>1?"s":""} on ${s.activeDays} day${s.activeDays>1?"s":""}.</p>`);
-    add(`<p>Your favourite service</p><div class="big">${esc(s.services[0].name)}</div><ul>${s.services.slice(0,5).map(x=>`<li><span>${esc(x.name)} × ${x.count}</span><b>${naira(x.total)}</b></li>`).join("")}</ul>`);
-    add(`<p>Your biggest single purchase</p><div class="big">${naira(s.biggest.amount)}</div><p>on ${esc(s.biggest.name)}. ${s.topMonth} was your biggest month.</p>`);
-    add(`<p>Your spending rank</p><div class="big">#${D.rank.position.toLocaleString()}</div><p>out of ${D.rank.total.toLocaleString()} spending customer${D.rank.total>1?"s":""} on BOLTIV${soFar}.</p>`);
-    add(`<p>Your BOLTIV personality</p><div class="big">${esc(D.personality.title)}</div><p>${esc(D.personality.text)}</p>`);
-    add(`<h1>Badges you earned</h1><ul>${D.achievements.map(a=>`<li><b>${a.title}</b><span>${a.text}</span></li>`).join("")}</ul>`);
+    const f=s.services[0];
+    add(`<p>You spent</p>${count(s.total,true)}<p>across ${many(s.count,"successful purchase")}.</p>`,art(s.activeDays/92,s.activeDays,"active days of 92"));
+    add(`<p>Your favourite service</p><h1>${esc(f.name)}</h1><ul>${s.services.slice(0,4).map(x=>`<li><span>${esc(x.name)} × ${x.count}</span><b>${naira(x.total)}</b></li>`).join("")}</ul>`,art(f.count/s.count,Math.round(f.count/s.count*100)+"%","of your purchases"));
+    add(`<p>Your biggest single purchase</p>${count(s.biggest.amount,true)}<p>on ${esc(s.biggest.name)}. ${s.topMonth} was your biggest month.</p>`,art(s.biggest.amount/s.total,Math.max(1,Math.round(s.biggest.amount/s.total*100))+"%","of your total"));
+    add(`<p>Your spending rank</p><div class="big">#${D.rank.position.toLocaleString()}</div><p>out of all ${many(D.rank.total,"BOLTIV user")}${soFar}.</p>`,art((D.rank.total-D.rank.position+1)/D.rank.total,"#"+D.rank.position.toLocaleString(),"of "+D.rank.total.toLocaleString()));
+    add(`<p>Your BOLTIV personality</p><h1>${esc(D.personality.title)}</h1><p>${esc(D.personality.text)}</p>`,art(1,"✦","this is you"));
+    add(`<h1>Badges you earned</h1><ul>${D.achievements.map(a=>`<li><b>${a.title}</b><span>${a.text}</span></li>`).join("")}</ul>`,art(D.achievements.length/7,D.achievements.length,"of 7 badges"));
   }
-  add("share");
+  add(`<h1>Thank you, ${esc(D.name)}</h1><p>Thank you for being part of BOLTIV. Your share card is next.</p>`,art(1,"♥","from BOLTIV"));
+  slides.push("share");
   $("bars").innerHTML=slides.map(()=>"<i><b></b></i>").join("");
 }
+function countUp(){const el=$("slide").querySelector("[data-n]");if(!el||still)return;const n=+el.dataset.n,t0=performance.now(),f=t=>{const k=Math.min(1,(t-t0)/900),v=Math.round(n*(1-(1-k)**3));el.textContent="money" in el.dataset?naira(v):v.toLocaleString();if(k<1&&el.isConnected)requestAnimationFrame(f);else el.textContent="money" in el.dataset?naira(n):n.toLocaleString()};requestAnimationFrame(f)}
 function go(n){
   i=Math.max(0,Math.min(slides.length-1,n));clearTimeout(timer);const share=slides[i]==="share";
-  $("app").className=share?"":["","t1","t2"][i%3];
-  $("slide").innerHTML=share?`<canvas id="card" width="1080" height="1350" aria-label="Your share card"></canvas>${D.stats.count?`<label><input type="checkbox" id="amt"${showAmount?" checked":""}> Show my spending on the card</label>`:""}`:slides[i];
-  [...$("bars").querySelectorAll("b")].forEach((b,k)=>{b.getAnimations().forEach(a=>a.cancel());b.style.width=k<i||(k===i&&(share||still))?"100%":"0"});
-  if(!share&&!still){$("bars").querySelectorAll("b")[i].animate([{width:0},{width:"100%"}],{duration:7000,fill:"forwards"});timer=setTimeout(()=>go(i+1),7000);}
-  $("nav").innerHTML=share?`<button id="back">Replay</button><button id="save">Download</button><button id="wa" class="solid">WhatsApp</button>`:`<button id="back">Back</button><button id="next" class="solid">Next</button>`;
-  $("back").onclick=()=>go(share?0:i-1);
-  if(!share){$("next").onclick=()=>go(i+1);return;}
-  draw();if($("amt"))$("amt").onchange=e=>{showAmount=e.target.checked;draw()};
+  $("slide").innerHTML=share?`<div class="scene split"><canvas id="card" width="1080" height="1350" aria-label="Your share card"></canvas><div class="copy"><h1>Your year, ready to share</h1>${D.stats.count?`<label><input type="checkbox" id="amt"${showAmount?" checked":""}> Show my spending on the card</label>`:""}<button id="save">Download image</button><button id="wa" class="solid">Share to WhatsApp</button></div></div>`:slides[i];
+  $("slide").scrollTop=0;
+  const bars=$("bars").querySelectorAll("b");bars.forEach((b,k)=>{b.getAnimations().forEach(a=>a.cancel());b.style.width=k<i||(k===i&&(share||still))?"100%":"0"});
+  if(!share&&!still){const a=bars[i].animate([{width:0},{width:"100%"}],{duration:8000,fill:"forwards"});a.onfinish=()=>go(i+1);}
+  $("nav").innerHTML=`<button id="back"${i?"":" disabled"}>${share?"Previous":"Back"}</button>`+(share?`<button id="again">Replay</button>`:`<button id="next" class="solid">Next</button>`);
+  $("back").onclick=()=>go(i-1);
+  if(!share){$("next").onclick=()=>go(i+1);countUp();return;}
+  $("again").onclick=()=>go(0);
+  draw();document.fonts.ready.then(draw);logo.onload=draw;
+  if($("amt"))$("amt").onchange=e=>{showAmount=e.target.checked;draw()};
   $("save").onclick=save;$("wa").onclick=whatsapp;
 }
+const logo=new Image();logo.src="assets/boltiv-logo-dark-2.webp";
 function draw(){
-  const c=$("card").getContext("2d"),s=D.stats,g=c.createLinearGradient(0,0,1080,1350);g.addColorStop(0,"#1747c9");g.addColorStop(.7,"#0A1736");c.fillStyle=g;c.fillRect(0,0,1080,1350);
-  const text=(v,y,size,color="#fff")=>{c.fillStyle=color;do{c.font=`800 ${size}px system-ui,sans-serif`;size-=4}while(c.measureText(v).width>920);c.fillText(v,80,y)};
-  text("BOLTIV",140,60,"#D4AF37");text(`Wrapped ${D.year}`,215,48);text(D.name,360,80);text(D.personality.title,480,100,"#D4AF37");
-  const rows=s.count?[["Favourite service",s.services[0].name],["Spending rank",`#${D.rank.position} of ${D.rank.total}`],["Purchases",String(s.count)],...(showAmount?[["Total spent",naira(s.total)]]:[])]:[["My story","Just getting started"]];
-  rows.forEach((r,k)=>{text(r[0],610+k*165,36,"#b9c6ee");text(r[1],685+k*165,68)});
-  text("boltiv.ng",1280,44,"#D4AF37");
+  if(!$("card"))return;const c=$("card").getContext("2d"),s=D.stats,F="Manrope,system-ui,sans-serif";
+  c.fillStyle="#0d0d0f";c.fillRect(0,0,1080,1350);
+  c.strokeStyle="#c9a55a";c.lineWidth=2;c.strokeRect(40,40,1000,1270);
+  c.globalAlpha=.18;for(let r=120;r<=440;r+=64){c.beginPath();c.arc(1040,40,r,Math.PI/2,Math.PI);c.stroke()}c.globalAlpha=1;
+  const text=(v,x,y,size,color="#f5f1e6",max=880,w=800)=>{c.fillStyle=color;do{c.font=`${w} ${size}px ${F}`;size-=2}while(c.measureText(v).width>max&&size>18);c.fillText(v,x,y)};
+  let x=100;if(logo.complete&&logo.naturalWidth){const w=90*logo.naturalWidth/logo.naturalHeight;c.drawImage(logo,100,100,w,90);x=100+w+24}
+  text("BOLTIV",x,166,56);text(`Wrapped ${D.year}`,100,300,36,"#c9a55a");text(D.name,100,410,96);text(D.personality.title,100,490,56,"#c9a55a");
+  c.fillStyle="#f5f1e62a";c.fillRect(100,560,880,2);
+  if(s.count){text("Favourite service",100,650,32,"#aaa598",880,600);text(s.services[0].name,100,730,72);
+    text("Spending rank",100,850,32,"#aaa598",400,600);text(`#${D.rank.position.toLocaleString()}`,100,940,84,"#f5f1e6",420);text(`of ${D.rank.total.toLocaleString()} users`,100,990,30,"#aaa598",420,600);
+    text("Purchases",590,850,32,"#aaa598",390,600);text(s.count.toLocaleString(),590,940,84,"#f5f1e6",390);
+    if(showAmount){text("Total spent",100,1090,32,"#aaa598",880,600);text(naira(s.total),100,1170,72,"#c9a55a")}
+  }else{text("My story is just",100,720,72);text("getting started",100,810,72)}
+  text("boltiv.ng",100,1260,36,"#c9a55a");
 }
 const file=()=>new Promise(ok=>$("card").toBlob(b=>ok(new File([b],`boltiv-wrapped-${D.year}.png`,{type:"image/png"}))));
 async function save(){const a=document.createElement("a"),f=await file();a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
@@ -70,7 +101,13 @@ async function whatsapp(){
   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:msg});return}catch(e){if(e.name==="AbortError")return}}
   await save();location.href="https://wa.me/?text="+encodeURIComponent(msg);
 }
-$("slide").onclick=e=>{if(!D||slides[i]==="share"||e.target.closest("[data-stop]"))return;go(e.clientX<innerWidth/2?i-1:i+1)};
+let down=null;
+const hold=p=>{const a=$("bars").querySelectorAll("b")[i]?.getAnimations()[0];if(a&&a.playState!=="finished")p?a.pause():a.play()};
+$("slide").onpointerdown=e=>{down={x:e.clientX,y:e.clientY,t:Date.now()};if(D)hold(true)};
+$("slide").onpointercancel=()=>{down=null;if(D)hold(false)};
+$("slide").onpointerup=e=>{const d=down;down=null;if(!d||!D)return;const dx=e.clientX-d.x,dy=e.clientY-d.y,stop=slides[i]==="share"||e.target.closest("a,button,label");
+  if(!stop&&Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy))return go(i+(dx<0?1:-1));
+  if(!stop&&Date.now()-d.t<250&&Math.abs(dx)<10&&Math.abs(dy)<10)return go(i+(e.clientX<innerWidth/3?-1:1));hold(false)};
 addEventListener("keydown",e=>{if(D&&e.key==="ArrowRight")go(i+1);if(D&&e.key==="ArrowLeft")go(i-1)});
 load().catch(e=>{$("slide").innerHTML=`<p>${esc(e.message||"Could not load Wrapped.")}</p><a class="btn" href="/dashboard">Back to dashboard</a>`});
 })();

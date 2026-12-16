@@ -890,7 +890,7 @@ async function refundCardOrder(ref){
   if(!confirm('Refund this order to the customer wallet?\n\nOnly do this if the card or top-up does NOT appear in the Payscribe dashboard. If Payscribe did process it, refunding means you pay for it twice.'))return;
   try{const d=await api('/api/admin/cards/refund',{method:'POST',body:JSON.stringify({reference:ref})});showMsg(d.message||'Done.',true);loadCards()}catch(e){showMsg(e.message)}
 }
-async function loadWrapped(o){try{const d=await api('/api/admin/wrapped',o);$('wrOn').value=String(d.settings.enabled);$('wrYear').value=d.settings.year;$('wrInfo').textContent=d.spenders+' customers have spending in this period.';if(o)showMsg('Wrapped settings saved.',true);}catch(e){$('wrInfo').textContent=e.message;}}
+async function loadWrapped(o){try{const d=await api('/api/admin/wrapped',o);$('wrOn').value=String(d.settings.enabled);$('wrYear').value=d.settings.year;$('wrInfo').textContent=d.spenders+' of '+d.members+' users have spending in this period.';if(o)showMsg('Wrapped settings saved.',true);}catch(e){$('wrInfo').textContent=e.message;}}
 $('wrSave').onclick=()=>loadWrapped({method:'POST',body:JSON.stringify({enabled:$('wrOn').value==='true',year:Number($('wrYear').value)})});
 async function loadAll(){
   await Promise.allSettled([loadStats(),loadMe(),loadAdminWallet(),loadUsers(),loadPayments(),loadTransactions(),loadSupport(),loadAudit(),loadServices(),loadSecurity(),loadSettings(),loadAnalytics(),loadReconciliation(),loadLedger(),loadFlutterwaveCashReconciliation(),loadAlerts(),loadWrapped()]);

@@ -50,6 +50,7 @@ module.exports=function createWrapped({db,send,body,userFromToken,getPlatformSet
     const r=await db(`${SPEND} SELECT s.user_id,SUM(s.amount) AS total FROM s JOIN users u ON u.user_id=s.user_id AND u.status='active' GROUP BY s.user_id`,range(year));
     cache[year]={at:Date.now(),rows:r.rows};return r.rows;
   }
+  const members=async()=>Number((await db(`SELECT COUNT(*) AS n FROM users`)).rows[0].n);
   async function handle(req,res,path){
     try{
       if(path==="/api/admin/wrapped"){
@@ -60,7 +61,7 @@ module.exports=function createWrapped({db,send,body,userFromToken,getPlatformSet
           await db(`INSERT INTO platform_settings(key,value) VALUES($1,$2::jsonb) ON CONFLICT(key) DO UPDATE SET value=$2::jsonb,updated_at=NOW()`,[KEY,JSON.stringify({enabled:b.enabled===true,year})]);
         }else if(!await adminFromToken(req))return send(res,401,{success:false,message:"Unauthorized."});
         const s=await config();
-        return send(res,200,{success:true,settings:s,spenders:(await board(s.year)).length});
+        return send(res,200,{success:true,settings:s,spenders:(await board(s.year)).length,members:await members()});
       }
       if(req.method!=="GET")return send(res,405,{success:false,message:"Method not allowed."});
       const user=await userFromToken(req);
@@ -71,12 +72,12 @@ module.exports=function createWrapped({db,send,body,userFromToken,getPlatformSet
       // Only ever the signed-in user's rows; no id is accepted from the request.
       const mine=await db(`${SPEND} SELECT service,amount,at FROM s WHERE user_id=$3`,[...range(s.year),user.user_id]);
       const stats=summarise(mine.rows);
-      let rank=null;
+      const users=await members();let rank=null,peers=null;
       if(stats.count){
         const others=(await board(s.year)).filter(r=>String(r.user_id)!==String(user.user_id));
-        rank={position:1+others.filter(r=>Number(r.total)>stats.total+0.001).length,total:others.length+1};
+        rank={position:1+others.filter(r=>Number(r.total)>stats.total+0.001).length,total:users};peers={position:rank.position,total:others.length+1};
       }
-      return send(res,200,{success:true,year:s.year,final:Date.now()>=Date.parse(range(s.year)[1]),name:String(user.name||"").trim().split(/\s+/)[0]||"there",stats,rank,personality:personality(stats),achievements:achievements(stats,rank)});
+      return send(res,200,{success:true,year:s.year,members:users,final:Date.now()>=Date.parse(range(s.year)[1]),name:String(user.name||"").trim().split(/\s+/)[0]||"there",stats,rank,personality:personality(stats),achievements:achievements(stats,peers)});
     }catch(e){console.error("WRAPPED ERROR:",e&&e.message);return send(res,500,{success:false,message:"Could not load Wrapped. Try again shortly."});}
   }
   return{handle};

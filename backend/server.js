@@ -10,6 +10,9 @@ const createWrapped=require("./wrapped");
 function getGiftCards(){return global.__boltivGift||(global.__boltivGift=createGiftCards({db,pool,send,body,clean,userFromToken,verifyPassword,addFinancialLedger,addNotification,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf}));}
 setTimeout(()=>getGiftCards(),20000).unref(); // start the status poller after boot
 
+fetch("https://api.ipify.org").then(r => r.text()).then(ip => console.log("Outbound IP:", ip)).catch(() => {});
+
+
 const PORT=process.env.PORT||3000;
 const DATABASE_URL=process.env.DATABASE_URL||"";
 const BACKEND_PUBLIC_URL=(process.env.BACKEND_PUBLIC_URL||"").replace(/\/+$/,"");

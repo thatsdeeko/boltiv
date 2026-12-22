@@ -15,7 +15,7 @@ ready2.catch(e=>console.error("GIFT CARD TABLE:",e.message));
 async function call(path,params,form){
   const r=await fetch(BASE+path,{method:"POST",headers:{Authorization:`Bearer ${KEY}`},body:form||new URLSearchParams(params||{}),signal:AbortSignal.timeout(30000)});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok||j.status!==true){const e=new Error(j.message||"Gift card provider error.");e.rejected=r.status<500&&j.status===false&&![408,409,429].includes(r.status);throw e;}
+  if(!r.ok||j.status!==true){console.error("GIFT CARD API FAILED:",path,"HTTP",r.status,String(j.message||"(no message)").slice(0,200));const e=new Error(j.message||"Gift card provider error.");e.rejected=r.status<500&&j.status===false&&![408,409,429].includes(r.status);throw e;}
   return j.data;
 }
 async function cached(key,path,params){const c=cache.get(key);if(c&&Date.now()-c.at<600000)return c.v;const v=await call(path,params);cache.set(key,{at:Date.now(),v});return v;}
@@ -49,7 +49,13 @@ async function settle(ref,o){
 async function refresh(ref){await settle(ref,await call("order",{reference:ref}));}
 setInterval(async()=>{try{
   const r=await db(`UPDATE gift_card_orders SET updated_at=NOW() WHERE reference IN(SELECT reference FROM gift_card_orders WHERE status='checking' AND updated_at<NOW()-INTERVAL '2 minutes' ORDER BY updated_at LIMIT 10) RETURNING reference`);
-  for(const x of r.rows)await refresh(x.reference).catch(e=>console.error("GIFT CARD POLL:",x.reference,e.message));
+  for(const x of r.rows)await refresh(x.reference).catch(async e=>{
+    console.error("GIFT CARD POLL:",x.reference,e.message);
+    if(!/order not found/i.test(e.message))return;
+    // The provider still has no record after 30 minutes, so the card never reached them: close the order.
+    const old=await db(`SELECT 1 FROM gift_card_orders WHERE reference=$1 AND created_at<NOW()-INTERVAL '30 minutes'`,[x.reference]);
+    if(old.rows.length)await settle(x.reference,{status:"failed",fail_reason:"Your card did not reach our provider. Please submit it again."});
+  });
 }catch(e){console.error("GIFT CARD POLL:",e.message);}},60000).unref();
 
 async function upload(url){

@@ -163,6 +163,15 @@ button[aria-pressed=true]{outline:2px solid var(--a);outline-offset:-4px}
 .cost strong{display:block;font-size:1.5rem;color:var(--a)}.cost span{font-size:.75rem;overflow-wrap:anywhere}
 .intro .start{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:auto;max-width:448px;margin:auto;box-shadow:0 8px 24px #0004}
 .types .chip[aria-pressed=true]{background:var(--a);color:#fff}
+.intro .go{margin:18px 0 8px}
+.mine{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;text-align:left;background:var(--card);border:1px solid #9994;border-radius:18px;padding:12px;margin-top:12px}
+.mine img,.mine i{width:56px;height:68px;border-radius:10px;object-fit:cover}
+.mine i{background:var(--bg);color:var(--a);font:normal 600 24px/68px "Cormorant Garamond",serif;text-align:center}
+.mine b{display:block}.mine small{opacity:.65}
+.mine .tag{font-size:.7rem;font-weight:700;opacity:.6}.mine .tag.on{color:#17833d;opacity:1}
+.mine .open{background:var(--a);color:#fff;text-decoration:none;border-radius:30px;padding:8px 14px;font-size:.85rem}
+.mylink{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:3;background:#171210e6;color:#fff;text-decoration:none;border-radius:30px;padding:6px 14px;font:600 .8rem system-ui,sans-serif}
+#panel :disabled{opacity:.55;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -172,7 +181,7 @@ button[aria-pressed=true]{outline:2px solid var(--a);outline-offset:-4px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const SAMPLE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="400" height="500" fill="#d9c7a3"/><text x="200" y="255" text-anchor="middle" font-size="22" fill="#5a4522">Add your photo</text></svg>');
-const Q = new URLSearchParams(location.search), SLUG = Q.get('i');
+const Q = new URLSearchParams(location.search), SLUG = Q.get('i'), ID = SLUG ? null : Q.get('e');
 let mySlug = null, replies = [], pub = {plan:null, handle:null, prices:{}, free:false};
 function shortLink(guest){
   const base = pub.plan === 'premium' ? `https://${pub.handle}.boltiv.ng/` : `https://invite.boltiv.ng/${pub.handle}`;
@@ -217,7 +226,8 @@ function publishBox(){
   };
   name.oninput = () => { name.value = name.value.toLowerCase().replace(/[^a-z0-9-]/g,''); paint(); };
   go.onclick = async () => {
-    if(due(plan) && !await dialog('Confirm payment', `${money(due(plan))} will be paid from your BOLTIV wallet for ${info[plan][0]}.`, `Pay ${money(due(plan))}`, 'Cancel')) return;
+    if(!pub.plan && !await dialog('Check before publishing', `${who()} · ${ev().label}. Names and event type cannot be changed after publishing.${due(plan) ? ` ${money(due(plan))} will be paid from your BOLTIV wallet.` : ''}`, due(plan) ? `Pay ${money(due(plan))}` : 'Publish', 'Check again')) return;
+    if(pub.plan && due(plan) && !await dialog('Confirm upgrade', `${money(due(plan))} will be paid from your BOLTIV wallet.`, `Pay ${money(due(plan))}`, 'Cancel')) return;
     go.disabled = true; go.textContent = 'Publishing…'; ideas.replaceChildren();
     try {
       clearTimeout(timer); await (queue = queue.then(push));
@@ -247,6 +257,7 @@ function dialog(title, message, ok='OK', cancel){
 }
 async function api(p, b){
   const token = window.boltivMemoryStorage?.getItem('boltivAuthToken') || '';
+  if(ID){ if(b) b = {...b, id:ID}; else p += (p.includes('?') ? '&' : '?') + 'id=' + encodeURIComponent(ID); }
   const r = await fetch(window.BOLTIV_API_BASE + '/api/invitations/' + p, {method:b ? 'POST' : 'GET', credentials:SLUG ? 'omit' : 'include', headers:{'Content-Type':'application/json', ...(token && !SLUG ? {Authorization:'Bearer ' + token} : {})}, body:b ? JSON.stringify(b) : undefined});
   const d = await r.json();
   if(!r.ok) throw Object.assign(new Error(d.message || 'Request failed.'), {suggestions:d.suggestions});
@@ -259,7 +270,7 @@ async function push(){
   for(const k of ['photos','asoPics']) for(let i=0;i<s[k].length;i++) if(s[k][i].startsWith('data:')) s[k][i] = (await api('photo', {data:s[k][i]})).url;
   mySlug = (await api('save', {data:s})).slug;
 }
-const save = () => { if(!SLUG){ clearTimeout(timer); timer = setTimeout(() => queue = queue.then(push).catch(e => dialog('Not saved', e.message)), 900); } return true; };
+const save = () => { if(ID){ clearTimeout(timer); timer = setTimeout(() => queue = queue.then(push).catch(e => dialog('Not saved', e.message)), 900); } return true; };
 const themes = [['Cream gold','#fbf1e6','#1c1210','#a87526','#fffaf3'],['Emerald','#f5f4ec','#10231c','#17664d','#fff'],['Wine blush','#fbeeed','#2b1218','#8c2f45','#fff8f7'],['Navy','#fff','#121a33','#2b4183','#f3f5fb'],['Black gold','#171210','#f6ecdf','#a87526','#241d19'],['Terracotta','#f9efe7','#33190f','#a94f2d','#fffaf6'],['Lilac','#f5f1fa','#231a33','#6d4a9c','#fff'],['Sage','#eef1ea','#1f2a1f','#56704f','#fbfdf8'],['Burgundy','#2a0d15','#f8e9e3','#a8485c','#3a151f'],['Royal','#0e1433','#eef0fb','#5266b8','#18204a']];
 const fonts = [['Classic','Cormorant Garamond'],['Luxury','Playfair Display'],['Royal','Cinzel'],['Graceful','Marcellus'],['Editorial','Bodoni Moda'],['Handwritten','Dancing Script'],['Calligraphy','Great Vibes'],['Romantic','Parisienne'],['Modern','Poppins'],['Bold','Archivo']];
 const styles = ['Elegant','Magazine','Envelope','Ticket','Story','Arch','Minimal','Polaroid','Cinema','Programme'];
@@ -469,6 +480,8 @@ function panel(tab){
     const type = el('select', {});
     type.append(...Object.entries(EVENTS).map(([v,e]) => el('option', {value:v, textContent:e.label})));
     type.value = s.type || 'wedding';
+    type.disabled = !!pub.plan;
+    if(pub.plan) body.append(el('p', {textContent:'Published: names and event type are locked. You can still change the date, venue, photos and design.'}));
     type.onchange = () => { setType(type.value); save(); draw(); panel(tab); };
     const label = el('label', {textContent:'Event type'}); label.append(type); body.append(label);
   }
@@ -477,6 +490,7 @@ function panel(tab){
     if(k === 'date') input.type = 'date';
     if(k === 'at') input.type = 'time';
     input.value = s[k];
+    input.disabled = !!pub.plan && (k === 'n1' || k === 'n2');
     input.oninput = () => { s[k] = input.value; save(); draw(); };
     const label = el('label', {textContent:name}); label.append(input); body.append(label);
   });
@@ -511,11 +525,30 @@ function welcome(){
   const chips = Object.entries(EVENTS).map(([v,e]) => el('button', {type:'button', className:'chip', textContent:e.label, onclick:() => { setType(v); save(); draw(); mark(); }}));
   const mark = () => chips.forEach((b,i) => b.setAttribute('aria-pressed', Object.keys(EVENTS)[i] === (s.type || 'wedding')));
   page.querySelector('.types').append(...chips); mark();
-  page.append(el('button', {type:'button', className:'go start', textContent: s.photos.length ? 'Continue my invitation' : 'Create my invitation', onclick:() => {
-    page.remove(); $('app').hidden = false; $('bar').hidden = false; scrollTo(0,0);
-    if(!s.photos.length){ $('edit').onclick(); panel('Details'); $('bar').hidden = true; }
+  page.append(el('button', {type:'button', className:'go start', textContent:'Create my invitation', onclick: async e => {
+    e.target.disabled = true;
+    try {
+      const {id} = await api('new', {});
+      location.href = `invite.html?e=${id}&t=${s.type || 'wedding'}`;
+    } catch(err){ e.target.disabled = false; dialog('Not created', err.message); }
   }}));
-  $('app').hidden = true; $('bar').hidden = true; document.body.append(page); scrollTo(0,0);
+  $('app').hidden = true; $('edit').hidden = true; document.body.append(page); scrollTo(0,0);
+}
+function myInvitations(items){
+  const page = el('div', {className:'intro'});
+  page.append(el('a', {className:'back', href:'/dashboard.html', textContent:'← Dashboard'}), el('h1', {textContent:'My invitations'}), el('p', {className:'sub', textContent:'Each event has its own invitation, guest list and link.'}));
+  page.append(el('button', {type:'button', className:'go', textContent:'+ New invitation', onclick:() => { page.remove(); welcome(); }}));
+  for(const x of items){
+    const e = EVENTS[x.type] || EVENTS.wedding;
+    const card = el('div', {className:'mine'}), info = el('div', {});
+    const thumb = x.photo ? el('img', {src:x.photo, alt:''}) : el('i', {textContent:(x.n1 || '?')[0]});
+    info.append(el('span', {className: x.plan ? 'tag on' : 'tag', textContent: x.plan ? (x.plan === 'premium' ? 'Premium · Published' : 'Standard · Published') : 'Draft'}),
+      el('b', {textContent: e.two && x.n2 ? `${x.n1} & ${x.n2}` : x.n1 || 'Untitled'}), el('small', {textContent:`${e.label} · ${x.date || 'No date yet'}`}));
+    const open = el('a', {className:'open', href:'invite.html?e=' + x.id, textContent: x.plan ? 'Manage' : 'Continue'});
+    card.append(thumb, info, open); page.append(card);
+  }
+  page.append(el('p', {className:'small', textContent:'Each new invitation is published and paid for separately.'}));
+  $('app').hidden = true; $('edit').hidden = true; document.body.append(page);
 }
 function studio(){
   const bar = el('div', {id:'bar'});
@@ -543,11 +576,18 @@ function studio(){
       Object.assign(s, (await api('public?s=' + encodeURIComponent(SLUG))).data);
       s.guest = (Q.get('g') || '').slice(0,60);
     } else {
+      if(!ID){
+        const list = await api('list');
+        pub.prices = list.prices;
+        return list.items.length ? myInvitations(list.items) : welcome();
+      }
       const d = await api('mine');
       Object.assign(s, d.data || {}); pub = {plan:d.plan, handle:d.handle, prices:d.prices, free:d.free}; mySlug = d.slug; replies = d.replies; s.guest = '';
-      if(!mySlug) await push();
+      const fresh = Q.get('t');
+      if(!d.data?.n1){ if(EVENTS[fresh]) setType(fresh); await push(); }
       studio();
-      if(!pub.plan) welcome();
+      document.body.append(el('a', {className:'mylink', href:'invite.html', textContent:'‹ My invitations'}));
+      if(fresh){ history.replaceState(null, '', 'invite.html?e=' + ID); $('edit').onclick(); panel('Details'); $('bar').hidden = true; }
     }
     draw(); setInterval(tick, 1000);
   } catch(e){

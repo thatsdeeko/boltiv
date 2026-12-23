@@ -113,6 +113,50 @@ button[aria-pressed=true]{outline:2px solid var(--a);outline-offset:-4px}
 .live b{display:block;margin:6px 0;font-size:1.05rem}
 .live .tag{font-size:.75rem;font-weight:700;color:var(--a)}
 .listhead{font-weight:700}
+.dlg{position:fixed;inset:0;z-index:10;background:#0009;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif}
+.dlgcard{width:100%;max-width:340px;background:var(--card);color:var(--ink);border-radius:22px;border-top:4px solid var(--a);padding:22px;text-align:center}
+.dlgcard h3{margin:0 0 6px;font-size:1.15rem}.dlgcard p{margin:0 0 18px;font-size:.92rem;opacity:.75;overflow-wrap:anywhere}
+.dlgrow{display:flex;gap:10px}.dlgrow button{flex:1;border-radius:30px;font-weight:700}
+.dlgrow .ghost{background:none;color:var(--ink);border-color:#9996}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 14px}
+.choice input{position:absolute;opacity:0;width:1px}
+.choice span{display:block;padding:14px 6px;border:1px solid #9996;border-radius:12px;font-size:.9rem;cursor:pointer}
+.choice input:checked+span{border:2px solid var(--a);background:var(--card);font-weight:700}
+.choice input:focus-visible+span{outline:2px solid var(--ink)}
+#rsvp>input{border-radius:12px;padding:14px}#rsvp button{width:100%;border-radius:30px;padding:14px}
+.thanks{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--card);border:1px solid var(--a);border-radius:18px;padding:24px}
+.thanks i{width:44px;height:44px;border-radius:50%;background:var(--a);color:#fff;font:normal 700 22px/44px system-ui}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stats div{border:1px solid #9994;border-radius:14px;padding:10px;text-align:center}
+.stats b{display:block;font-size:1.4rem;color:var(--a)}.stats span{font-size:.75rem}
+.reply{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #9993}
+.reply i{width:38px;height:38px;border-radius:50%;background:var(--bg);text-align:center;font:normal 700 16px/38px system-ui;text-transform:uppercase}
+.reply small{display:block;opacity:.6}
+.reply span{font-size:.75rem;font-weight:700;padding:5px 10px;border-radius:30px}
+.reply .yes{background:#17833d22;color:#17833d}.reply .no{background:#9993}
+.empty{opacity:.65;text-align:center}
+.intro{max-width:480px;margin:auto;padding:18px 22px 110px;background:var(--bg)}
+.intro .back{display:block;text-align:left;font-size:.85rem;text-decoration:none}
+.intro h1{font:600 2.5rem/1.1 "Cormorant Garamond",serif;margin:6px 0 10px}
+.intro h2{font-size:1.7rem;margin:34px 0 12px}
+.kicker{color:var(--a);font-weight:700;margin:22px 0 0}.sub{opacity:.75;margin:0}
+.intro .small{font-size:.78rem;opacity:.65}
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:26px;align-items:center}
+.shots figure{margin:0}
+.shots figure>div{aspect-ratio:9/16;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:14px;box-shadow:0 10px 24px #0002;font-family:"Cormorant Garamond",serif;line-height:1.05}
+.shots b{font-size:1.15rem}.shots em{color:#a87526;font-style:normal}.shots small{font-size:.6rem}
+.shots figcaption{font-size:.75rem;margin-top:8px}
+.m1>div{background:#fffaf3;color:#1c1210}.m1 i{width:34px;height:44px;border:1px solid #a87526;border-radius:20px 20px 3px 3px}
+.m2>div{background:#8c2f45;color:#fff8f7;transform:scale(1.08)}.m2 i{width:36px;height:36px;border-radius:50%;background:#d8ae47}
+.m3>div{background:#121a33;color:#fff;text-transform:uppercase}.m3 i{width:70%;height:4px;background:#fff}
+.intro ol{list-style:none;padding:0;margin:0;text-align:left;counter-reset:n}
+.intro li{counter-increment:n;display:grid;grid-template-columns:36px 1fr;column-gap:12px;padding:12px 0;border-bottom:1px solid #9993}
+.intro li::before{content:counter(n);grid-row:span 2;width:36px;height:36px;border-radius:50%;border:1px solid var(--a);color:var(--a);display:flex;align-items:center;justify-content:center}
+.intro li span{font-size:.85rem;opacity:.7}
+.cost{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cost div{border:1px solid var(--a);border-radius:16px;background:var(--card);padding:14px 10px}
+.cost strong{display:block;font-size:1.5rem;color:var(--a)}.cost span{font-size:.75rem;overflow-wrap:anywhere}
+.intro .start{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:auto;max-width:448px;margin:auto;box-shadow:0 8px 24px #0004}
 </style>
 </head>
 <body>
@@ -135,7 +179,7 @@ function publishBox(){
     const link = shortLink();
     const card = el('div', {className:'live'});
     card.append(say('span', pub.plan === 'premium' ? 'Premium · Live' : 'Standard · Live', 'tag'), say('b', link.replace('https://','').replace(/\/$/,'')),
-      el('button', {type:'button', className:'go', textContent:'Copy link', onclick: e => navigator.clipboard.writeText(link).then(() => e.target.textContent = 'Copied', () => prompt('Copy this link', link))}));
+      el('button', {type:'button', className:'go', textContent:'Copy link', onclick: e => navigator.clipboard.writeText(link).then(() => e.target.textContent = 'Copied', () => dialog('Copy this link', link, 'Close'))}));
     box.append(card);
     if(pub.plan === 'premium') return box;
   }
@@ -167,14 +211,14 @@ function publishBox(){
   };
   name.oninput = () => { name.value = name.value.toLowerCase().replace(/[^a-z0-9-]/g,''); paint(); };
   go.onclick = async () => {
-    if(due(plan) && !confirm(`Pay ${money(due(plan))} from your BOLTIV wallet for ${info[plan][0]}?`)) return;
+    if(due(plan) && !await dialog('Confirm payment', `${money(due(plan))} will be paid from your BOLTIV wallet for ${info[plan][0]}.`, `Pay ${money(due(plan))}`, 'Cancel')) return;
     go.disabled = true; go.textContent = 'Publishing…'; ideas.replaceChildren();
     try {
       clearTimeout(timer); await (queue = queue.then(push));
-      Object.assign(pub, await api('publish', {plan, handle:name.value})); panel('Guests');
+      Object.assign(pub, await api('publish', {plan, handle:name.value})); panel('Guests'); dialog('Your invitation is live', 'Copy your link and share it with your guests.', 'Done');
     } catch(err){
       queue = Promise.resolve(); go.disabled = false; paint();
-      if(!err.suggestions?.length) return alert(err.message);
+      if(!err.suggestions?.length) return dialog('Not published', err.message);
       ideas.replaceChildren(say('p', err.message + ' Tap a free one:'), ...err.suggestions.map(x => el('button', {type:'button', className:'chip', textContent:x, onclick: () => { name.value = x; ideas.replaceChildren(); paint(); }})));
     }
   };
@@ -183,6 +227,17 @@ function publishBox(){
   paint();
   box.append(cards, go, say('p', 'Paid once from your BOLTIV wallet.', 'small'));
   return box;
+}
+function dialog(title, message, ok='OK', cancel){
+  return new Promise(done => {
+    const back = el('div', {className:'dlg'}), card = el('div', {className:'dlgcard'}), row = el('div', {className:'dlgrow'});
+    card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
+    const close = v => { back.remove(); done(v); };
+    if(cancel) row.append(el('button', {type:'button', className:'ghost', textContent:cancel, onclick:() => close(false)}));
+    row.append(el('button', {type:'button', textContent:ok, onclick:() => close(true)}));
+    card.append(el('h3', {textContent:title}), el('p', {textContent:message}), row);
+    back.append(card); document.body.append(back);
+  });
 }
 async function api(p, b){
   const token = window.boltivMemoryStorage?.getItem('boltivAuthToken') || '';
@@ -198,7 +253,7 @@ async function push(){
   for(const k of ['photos','asoPics']) for(let i=0;i<s[k].length;i++) if(s[k][i].startsWith('data:')) s[k][i] = (await api('photo', {data:s[k][i]})).url;
   mySlug = (await api('save', {data:s})).slug;
 }
-const save = () => { if(!SLUG){ clearTimeout(timer); timer = setTimeout(() => queue = queue.then(push).catch(e => alert('Not saved: ' + e.message)), 900); } return true; };
+const save = () => { if(!SLUG){ clearTimeout(timer); timer = setTimeout(() => queue = queue.then(push).catch(e => dialog('Not saved', e.message)), 900); } return true; };
 const themes = [['Cream gold','#fbf1e6','#1c1210','#a87526','#fffaf3'],['Emerald','#f5f4ec','#10231c','#17664d','#fff'],['Wine blush','#fbeeed','#2b1218','#8c2f45','#fff8f7'],['Navy','#fff','#121a33','#2b4183','#f3f5fb'],['Black gold','#171210','#f6ecdf','#a87526','#241d19'],['Terracotta','#f9efe7','#33190f','#a94f2d','#fffaf6'],['Lilac','#f5f1fa','#231a33','#6d4a9c','#fff'],['Sage','#eef1ea','#1f2a1f','#56704f','#fbfdf8'],['Burgundy','#2a0d15','#f8e9e3','#a8485c','#3a151f'],['Royal','#0e1433','#eef0fb','#5266b8','#18204a']];
 const fonts = [['Classic','Cormorant Garamond'],['Luxury','Playfair Display'],['Royal','Cinzel'],['Graceful','Marcellus'],['Editorial','Bodoni Moda'],['Handwritten','Dancing Script'],['Calligraphy','Great Vibes'],['Romantic','Parisienne'],['Modern','Poppins'],['Bold','Archivo']];
 const styles = ['Elegant','Magazine','Envelope','Ticket','Story','Arch','Minimal','Polaroid','Cinema','Programme'];
@@ -217,7 +272,7 @@ function view(){
   const where = `<p><b>${date}</b><br>${time}</p><p><b>${t('venue')}</b><br>${t('city')}</p><p>${map}</p>`;
   const count = `<div class="p"><div class="row" id="count"></div></div>`;
   const about = `<div class="p"><p>${t('about')}</p></div>`;
-  const end = `<div class="p"><h2>Aso-ebi</h2><p><b>${t('aso')}</b><br>${t('asoNote')}</p>${s.asoPics.length ? `<div class="gal">${s.asoPics.map(x => `<img src="${x}" alt="Aso-ebi style">`).join('')}</div>` : ''}<p class="acc">Fabric ordering coming soon</p></div><div class="p"><h2>Will you come?</h2><form id="rsvp"><input id="who" required placeholder="Your name" aria-label="Your name"><select aria-label="Your reply" id="ans"><option>Yes, I’ll be there</option><option>Sorry, I can’t make it</option></select><button>Send reply</button></form><p id="done" role="status"></p><div id="pass"></div><div class="rule"></div><p><i>${t('bye')}</i></p></div>`;
+  const end = `<div class="p"><h2>Aso-ebi</h2><p><b>${t('aso')}</b><br>${t('asoNote')}</p>${s.asoPics.length ? `<div class="gal">${s.asoPics.map(x => `<img src="${x}" alt="Aso-ebi style">`).join('')}</div>` : ''}<p class="acc">Fabric ordering coming soon</p></div><div class="p"><h2>Will you come?</h2><form id="rsvp"><input id="who" required placeholder="Your name" aria-label="Your name"><div class="choice"><label><input type="radio" name="ans" id="ans" checked><span>Joyfully accept</span></label><label><input type="radio" name="ans"><span>Regretfully decline</span></label></div><button>Send reply</button></form><p id="done" role="status"></p><div id="pass"></div><div class="rule"></div><p><i>${t('bye')}</i></p></div>`;
   const tail = count + about + gal + end;
   const mono = t('n1')[0] + ' &amp; ' + t('n2')[0];
   return [
@@ -253,11 +308,13 @@ function draw(){
   if($('open')) $('open').onclick = () => { opened = true; draw(); };
   if($('rsvp')) $('rsvp').onsubmit = async e => {
     e.preventDefault();
-    const who = $('who').value.trim(), yes = $('ans').selectedIndex === 0, box = $('pass');
+    const who = $('who').value.trim(), yes = $('ans').checked, box = $('pass');
     if(!SLUG){ $('done').textContent = 'This is your preview. Guests reply from your invitation link.'; return; }
     try {
       const {code} = await api('rsvp', {slug:SLUG, name:who, coming:yes});
-      $('done').textContent = `Thank you, ${who}. Reply received.`;
+      $('rsvp').hidden = true;
+      $('done').className = 'thanks';
+      $('done').replaceChildren(el('i', {textContent:'✓'}), el('b', {textContent:`Thank you, ${who}`}), el('span', {textContent: yes ? 'Your seat is saved. We look forward to celebrating with you.' : 'We are sorry you cannot make it. Your reply has been sent.'}));
       if(!yes || !code) return;
       box.className = 'qr';
       const qr = el('div', {});
@@ -353,8 +410,19 @@ function panel(tab){
     body.append(el('p', {className:'listhead', textContent:'Guest list. Paste everyone once. Each person gets a greeting with their name.'}), box, out);
     show();
     body.prepend(publishBox());
-    body.append(el('p', {textContent:`Replies: ${replies.filter(r => r.coming).length} coming, ${replies.filter(r => !r.coming).length} not coming`}));
-    replies.forEach(r => body.append(el('div', {textContent:`${r.name}: ${r.coming ? 'coming, pass ' + r.code : 'not coming'}`})));
+    const yes = replies.filter(r => r.coming).length;
+    const stats = el('div', {className:'stats'});
+    for(const [n, t] of [[yes,'Attending'],[replies.length - yes,'Declined'],[replies.length,'Replies']]){
+      const c = el('div', {}); c.append(el('b', {textContent:n}), el('span', {textContent:t})); stats.append(c);
+    }
+    body.append(el('p', {className:'listhead', textContent:'Guest replies'}), stats);
+    if(!replies.length) body.append(el('p', {className:'empty', textContent:'No replies yet. They will appear here when guests respond.'}));
+    replies.forEach(r => {
+      const row = el('div', {className:'reply'}), info = el('div', {});
+      info.append(el('strong', {textContent:r.name}), el('small', {textContent: r.coming && pub.plan !== 'standard' ? 'Pass ' + r.code : ''}));
+      row.append(el('i', {textContent:r.name.trim()[0] || '?'}), info, el('span', {className: r.coming ? 'yes' : 'no', textContent: r.coming ? 'Attending' : 'Declined'}));
+      body.append(row);
+    });
   }
   if(tab === 'Extras'){
     body.append(el('button', {type:'button', className:'opt', textContent: s.after ? 'Show the invitation' : 'Switch to thank-you page', onclick: () => { s.after = !s.after; save(); draw(); panel(tab); scrollTo(0,0); }}));
@@ -377,12 +445,36 @@ $('edit').onclick = () => {
   $('app').style.paddingBottom = open ? '60vh' : '';
   if(open) panel('Design');
 };
+function welcome(){
+  const price = n => '₦' + Number(n).toLocaleString();
+  const mini = (cls, name) => `<figure class="${cls}"><div><i></i><b>Amina<br><em>&amp;</em><br>Yusuf</b><small>12 · 06 · 2027</small></div><figcaption>${name}</figcaption></figure>`;
+  const page = el('div', {className:'intro'});
+  page.innerHTML = `<a class="back" href="/dashboard.html">← Dashboard</a>
+    <p class="kicker">BOLTIV Invitations</p><h1>Your wedding, beautifully announced</h1>
+    <p class="sub">Create an invitation your guests will love to open, share it on WhatsApp and see who is coming.</p>
+    <div class="shots">${mini('m1','Elegant')}${mini('m2','Envelope')}${mini('m3','Magazine')}</div>
+    <p class="small">Sample designs. Choose from 10 designs, 10 colours and 10 fonts.</p>
+    <h2>How it works</h2>
+    <ol><li><b>Add your details</b><span>Names, date, venue and your best photos.</span></li>
+      <li><b>Make it yours</b><span>Pick a design, colour and font.</span></li>
+      <li><b>Preview and publish</b><span>Creating is free. You pay only to publish.</span></li>
+      <li><b>Share and track</b><span>Send your link and watch replies arrive.</span></li></ol>
+    <h2>Simple pricing</h2>
+    <div class="cost"><div><b>Standard</b><strong>${price(pub.prices.standard)}</strong><span>invite.boltiv.ng/your-names</span></div>
+      <div><b>Premium</b><strong>${price(pub.prices.premium)}</strong><span>your-names.boltiv.ng, QR passes and thank-you page</span></div></div>
+    <p class="small">Paid once per invitation from your BOLTIV wallet. Online for up to 90 days after the wedding.</p>`;
+  page.append(el('button', {type:'button', className:'go start', textContent: s.photos.length ? 'Continue my invitation' : 'Create my invitation', onclick:() => {
+    page.remove(); $('app').hidden = false; $('bar').hidden = false; scrollTo(0,0);
+    if(!s.photos.length){ $('edit').onclick(); panel('Details'); $('bar').hidden = true; }
+  }}));
+  $('app').hidden = true; $('bar').hidden = true; document.body.append(page); scrollTo(0,0);
+}
 function studio(){
   const bar = el('div', {id:'bar'});
   const show = list => bar.replaceChildren(...list.map(([text, fn, main]) => el('button', {type:'button', textContent:text, onclick:fn, className:main ? 'main' : ''})));
   const openPanel = tab => { if($('panel').hidden) $('edit').onclick(); if(tab) panel(tab); bar.hidden = true; };
   const closePanel = () => { if(!$('panel').hidden) $('edit').onclick(); bar.hidden = false; };
-  const share = () => { clearTimeout(timer); queue = queue.then(push).then(() => { leave(); openPanel('Guests'); }).catch(e => alert('Not saved: ' + e.message)); };
+  const share = () => { clearTimeout(timer); queue = queue.then(push).then(() => { leave(); openPanel('Guests'); }).catch(e => dialog('Not saved', e.message)); };
   const leave = () => { document.querySelector('.ribbon')?.remove(); s.guest = ''; draw(); home(); };
   const home = () => show([['Edit', () => openPanel()], ['Preview', preview], ['Share', share, true]]);
   const preview = () => {
@@ -407,6 +499,7 @@ function studio(){
       Object.assign(s, d.data || {}); pub = {plan:d.plan, handle:d.handle, prices:d.prices, free:d.free}; mySlug = d.slug; replies = d.replies; s.guest = '';
       if(!mySlug) await push();
       studio();
+      if(!pub.plan) welcome();
     }
     draw(); setInterval(tick, 1000);
   } catch(e){

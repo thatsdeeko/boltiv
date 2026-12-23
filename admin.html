@@ -1319,11 +1319,12 @@ g("gcSave").onclick=async()=>{try{const d=await api("/api/admin/gift-cards",{met
 </script>
 <script>
 (()=>{const g=i=>document.getElementById(i);
+const toast=m=>{const t=document.createElement("div");t.setAttribute("role","status");t.textContent=m;t.style.cssText="position:fixed;left:16px;right:16px;bottom:24px;max-width:420px;margin:auto;padding:14px 18px;border-radius:14px;background:#171210;color:#fff;border-left:4px solid #D4AF37;z-index:9999;font-weight:600";document.body.append(t);setTimeout(()=>t.remove(),4000)};
 const state=()=>g("ivState").textContent=g("ivOn").checked?"On: every user can see it.":"Off: only testers can see it.";
 g("ivOn").onchange=state;
-const load=async()=>{try{const d=await api("/api/admin/invitations");g("ivOn").checked=d.settings.enabled;g("ivP1").value=d.settings.standard;g("ivP2").value=d.settings.premium;g("ivCharge").checked=d.settings.chargeTesters;g("ivTest").value=d.settings.testers.join("\n");g("ivCount").textContent=d.stats.invitations;g("ivReplies").textContent=d.stats.replies;state();g("ivSave").disabled=false}catch(e){alert(e.message)}};
+const load=async()=>{try{const d=await api("/api/admin/invitations");g("ivOn").checked=d.settings.enabled;g("ivP1").value=d.settings.standard;g("ivP2").value=d.settings.premium;g("ivCharge").checked=d.settings.chargeTesters;g("ivTest").value=d.settings.testers.join("\n");g("ivCount").textContent=d.stats.invitations;g("ivReplies").textContent=d.stats.replies;state();g("ivSave").disabled=false}catch(e){toast(e.message)}};
 document.querySelector('[data-page="invitations"]').addEventListener("click",load);
-g("ivSave").onclick=async()=>{try{const d=await api("/api/admin/invitations",{method:"POST",body:JSON.stringify({enabled:g("ivOn").checked,standard:g("ivP1").value,premium:g("ivP2").value,chargeTesters:g("ivCharge").checked,testers:g("ivTest").value})});alert(d.message)}catch(e){alert(e.message)}};
+g("ivSave").onclick=async()=>{try{const d=await api("/api/admin/invitations",{method:"POST",body:JSON.stringify({enabled:g("ivOn").checked,standard:g("ivP1").value,premium:g("ivP2").value,chargeTesters:g("ivCharge").checked,testers:g("ivTest").value})});toast(d.message)}catch(e){toast(e.message)}};
 })();
 </script>
 </body>

@@ -9,6 +9,7 @@ const ready=(async()=>{
   await db(`CREATE TABLE IF NOT EXISTS invitation_rsvps(code TEXT PRIMARY KEY,invitation_id TEXT NOT NULL,name TEXT NOT NULL,coming BOOLEAN NOT NULL,created_at TIMESTAMPTZ DEFAULT NOW())`);
   await db(`CREATE UNIQUE INDEX IF NOT EXISTS invitation_rsvp_name ON invitation_rsvps(invitation_id,lower(name))`);
   await db(`ALTER TABLE invitations ADD COLUMN IF NOT EXISTS plan TEXT, ADD COLUMN IF NOT EXISTS handle TEXT UNIQUE, ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ`);
+  await db(`ALTER TABLE invitations DROP CONSTRAINT IF EXISTS invitations_user_id_key`);
 })();
 const settings=async()=>({enabled:false,testers:[],standard:3000,premium:5000,chargeTesters:false,...(await getPlatformSetting("invitations",{}))});
 const id=n=>crypto.randomBytes(n).toString("hex");
@@ -27,8 +28,8 @@ async function live(inv){
 }
 const RESERVED=new Set(["www","api","app","admin","mail","invite","invitations","boltiv","link","pay","support","help","blog","cdn","static","login","dashboard","account"]);
 // Free alternatives when a link name is taken: city, wedding date, "weds", year, then a number.
-async function suggest(uid,taken,plan){
-  const data=(await db(`SELECT data FROM invitations WHERE user_id=$1`,[uid])).rows[0]?.data||{};
+async function suggest(uid,taken,plan,invId){
+  const data=(await db(`SELECT data FROM invitations WHERE user_id=$1 AND id=$2`,[uid,invId])).rows[0]?.data||{};
   const slug=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
   const base=slug(taken).slice(0,28).replace(/-+$/,""),d=new Date(data.date);
   const day=isNaN(d)?"":d.getUTCDate()+d.toLocaleString("en-GB",{month:"short",timeZone:"UTC"}).slice(0,3).toLowerCase();
@@ -45,12 +46,12 @@ async function suggest(uid,taken,plan){
   }
   return out;
 }
-async function publish(uid,plan,handle){
+async function publish(uid,plan,handle,invId){
   const s=await settings(),free=!s.chargeTesters&&await isTester(uid,s),c=await pool.connect();
   const stop=(message,code=400)=>{throw Object.assign(new Error(message),{http:code});};
   try{
     await c.query("BEGIN");
-    const inv=(await c.query(`SELECT * FROM invitations WHERE user_id=$1 FOR UPDATE`,[uid])).rows[0];
+    const inv=(await c.query(`SELECT * FROM invitations WHERE user_id=$1 AND id=$2 FOR UPDATE`,[uid,invId])).rows[0];
     if(!inv)stop("Create your invitation first.");
     if(inv.plan===plan||inv.plan==="premium")stop("Your invitation is already published.");
     const name=inv.handle||String(handle||"").trim().toLowerCase();
@@ -94,7 +95,22 @@ return {async handle(req,res,path){
         return reply(200,{settings:await settings(),stats:(await db(`SELECT (SELECT COUNT(*)::int FROM invitations) AS invitations,(SELECT COUNT(*)::int FROM invitation_rsvps) AS replies`)).rows[0]});
       }
       const a=await requireAdminCsrf(req);if(!a.success)return reply(a.statusCode||403,a);
-      const b=await body(req),testers=String(b.testers||"").toLowerCase().split(/[\s,]+/).filter(Boolean).slice(0,20);
+      const b=await body(req);
+      if(b.action==="find"){
+        const term=String(b.term||"").trim().toLowerCase();
+        if(!term)return reply(400,{message:"Enter a link name or account email."});
+        const items=(await db(`SELECT i.id,i.handle,i.plan,i.data->>'n1' AS n1,i.data->>'n2' AS n2,i.data->>'type' AS type,i.data->>'date' AS date FROM invitations i LEFT JOIN users u ON u.user_id=i.user_id WHERE i.handle=$1 OR LOWER(u.email)=$1 ORDER BY i.created_at DESC LIMIT 20`,[term])).rows;
+        return reply(200,{items});
+      }
+      if(b.action==="rename"){
+        const n1=String(b.n1||"").trim().slice(0,80),n2=String(b.n2||"").trim().slice(0,80);
+        if(!n1)return reply(400,{message:"The first name cannot be empty."});
+        const r=await db(`UPDATE invitations SET data=data||jsonb_build_object('n1',$2::text,'n2',$3::text) WHERE id=$1 RETURNING id`,[clean(b.id),n1,n2]);
+        if(!r.rows[0])return reply(404,{message:"Invitation not found."});
+        console.log("ADMIN INVITATION RENAME:",r.rows[0].id);
+        return reply(200,{message:"Names updated."});
+      }
+      const testers=String(b.testers||"").toLowerCase().split(/[\s,]+/).filter(Boolean).slice(0,20);
       await db(`INSERT INTO platform_settings(key,value,updated_at) VALUES('invitations',$1::jsonb,NOW()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()`,[JSON.stringify({enabled:b.enabled===true,testers,chargeTesters:b.chargeTesters===true,standard:Math.max(0,Math.round(Number(b.standard)||0)),premium:Math.max(0,Math.round(Number(b.premium)||0))})]);
       return reply(200,{message:"Invitation settings saved."});
     }
@@ -131,23 +147,35 @@ return {async handle(req,res,path){
     const uid=String(user.user_id);
     if(path==="/api/invitations/status")return reply(200,{available:await open(uid)});
     if(!await open(uid))return reply(503,{message:"BOLTIV Invitations is coming soon."});
-    let inv=(await db(`SELECT * FROM invitations WHERE user_id=$1`,[uid])).rows[0];
+    if(path==="/api/invitations/list"){
+      const s=await settings();
+      const items=(await db(`SELECT id,plan,handle,data->>'n1' AS n1,data->>'n2' AS n2,data->>'date' AS date,data->>'type' AS type,data->'photos'->>0 AS photo FROM invitations WHERE user_id=$1 ORDER BY created_at DESC`,[uid])).rows;
+      return reply(200,{items,prices:{standard:s.standard,premium:s.premium}});
+    }
+    const b=req.method==="POST"?await body(req):{};
+    if(path==="/api/invitations/new"&&req.method==="POST"){
+      const drafts=(await db(`SELECT COUNT(*)::int AS n FROM invitations WHERE user_id=$1 AND plan IS NULL`,[uid])).rows[0].n;
+      if(drafts>=5)return reply(400,{message:"You have 5 unpublished invitations. Continue one of those first."});
+      const row=(await db(`INSERT INTO invitations(id,user_id,slug,data) VALUES($1,$2,$3,'{}') RETURNING id`,[id(12),uid,id(5)])).rows[0];
+      return reply(200,{id:row.id});
+    }
+    const invId=clean(b.id||q.get("id"));
+    const inv=(await db(`SELECT * FROM invitations WHERE user_id=$1 AND id=$2`,[uid,invId])).rows[0];
+    if(!inv)return reply(404,{message:"Invitation not found. Open it again from My invitations."});
     if(path==="/api/invitations/mine"){
       const replies=inv?(await db(`SELECT name,coming,code FROM invitation_rsvps WHERE invitation_id=$1 ORDER BY created_at DESC`,[inv.id])).rows:[];
       const s=await settings();
       return reply(200,{slug:inv?.slug||null,data:inv?.data||null,replies,plan:inv?.plan||null,handle:inv?.handle||null,prices:{standard:s.standard,premium:s.premium},free:!s.chargeTesters&&await isTester(uid,s)});
     }
     if(req.method!=="POST")return reply(404,{});
-    const b=await body(req);
     if(path==="/api/invitations/publish"){
       if(!["standard","premium"].includes(b.plan))return reply(400,{message:"Choose a plan."});
-      try{return reply(200,await publish(uid,b.plan,b.handle));}
+      try{return reply(200,await publish(uid,b.plan,b.handle,inv.id));}
       catch(e){
         if(e.http!==409)throw e;
-        return reply(409,{message:e.message,suggestions:await suggest(uid,String(b.handle||"").trim().toLowerCase(),b.plan)});
+        return reply(409,{message:e.message,suggestions:await suggest(uid,String(b.handle||"").trim().toLowerCase(),b.plan,inv.id)});
       }
     }
-    if(!inv)inv=(await db(`INSERT INTO invitations(id,user_id,slug,data) VALUES($1,$2,$3,'{}') ON CONFLICT(user_id) DO UPDATE SET user_id=EXCLUDED.user_id RETURNING *`,[id(12),uid,id(5)])).rows[0];
     if(path==="/api/invitations/photo"){
       const m=/^data:(image\/jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.data||""));
       if(!m||m[2].length>700000)return reply(400,{message:"Photo is too large or not supported."});
@@ -159,7 +187,9 @@ return {async handle(req,res,path){
     if(path==="/api/invitations/save"){
       const own=new Set((await db(`SELECT id FROM invitation_photos WHERE invitation_id=$1`,[inv.id])).rows.map(r=>imgUrl(r.id)));
       const data=sanitize(b.data,own),used=[...data.photos,...data.asoPics].map(u=>u.split("id=")[1]);
-      await db(`UPDATE invitations SET data=$2::jsonb WHERE id=$1`,[inv.id,JSON.stringify(data)]);
+      // Once published, names and event type are fixed so a paid invitation cannot be reused for another event.
+      // The check is inside the UPDATE so a publish happening at the same moment cannot slip past it.
+      await db(`UPDATE invitations SET data=CASE WHEN plan IS NULL THEN $2::jsonb ELSE $2::jsonb || jsonb_build_object('n1',data->'n1','n2',data->'n2','type',COALESCE(data->'type','"wedding"'::jsonb)) END WHERE id=$1`,[inv.id,JSON.stringify(data)]);
       await db(`DELETE FROM invitation_photos WHERE invitation_id=$1 AND NOT(id=ANY($2::text[]))`,[inv.id,used]);
       return reply(200,{slug:inv.slug});
     }

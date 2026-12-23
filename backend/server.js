@@ -7,7 +7,7 @@ const createBusinessManager=require("./business");
 const createLink=require("./link");
 const createGiftCards=require("./gift-cards");
 const createWrapped=require("./wrapped");
-function getInvites(){return global.__boltivInvite||(global.__boltivInvite=require("./invitations")({db,send,body,clean,userFromToken,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf}));}
+function getInvites(){return global.__boltivInvite||(global.__boltivInvite=require("./invitations")({db,send,body,clean,userFromToken,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf,pool,addFinancialLedger}));}
 function getGiftCards(){return global.__boltivGift||(global.__boltivGift=createGiftCards({db,pool,send,body,clean,userFromToken,verifyPassword,addFinancialLedger,addNotification,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf}));}
 setTimeout(()=>getGiftCards(),20000).unref(); // start the status poller after boot
 
@@ -7248,12 +7248,23 @@ const server=http.createServer(
 async(req,res)=>{
 
 // BOLTIV Link customer websites (*.boltiv.link) are answered before anything else; they never touch the API rules below.
-// invite.boltiv.ng/umar-and-aisha-<code> is the short invitation link.
-if(String(req.headers.host||"").toLowerCase().split(":")[0]==="invite.boltiv.ng"){
-  const u=new URL(req.url,"http://x"),code=(u.pathname.match(/([a-f0-9]{10})\/?$/)||[])[1];
-  if(!code){res.writeHead(302,{Location:"https://boltiv.ng"});res.end();return;}
-  req.url="/api/invitations/share?s="+code+"&g="+encodeURIComponent(u.searchParams.get("g")||"");
-  await getInvites().handle(req,res,"/api/invitations/share");return;
+// invite.boltiv.ng/<name> (standard) and <name>.boltiv.ng (premium) show invitations.
+{
+  const host=String(req.headers.host||"").toLowerCase().split(":")[0],u=new URL(req.url,"http://x");
+  let q=null;
+  if(host==="invite.boltiv.ng"){
+    const old=(u.pathname.match(/-([a-f0-9]{10})\/?$/)||[])[1],name=u.pathname.replace(/^\/|\/$/g,"");
+    if(!name){res.writeHead(302,{Location:"https://boltiv.ng"});res.end();return;}
+    q=old?"s="+old:"h="+encodeURIComponent(name);
+  }else if(host.endsWith(".boltiv.ng")&&u.pathname==="/"){
+    const label=host.slice(0,-".boltiv.ng".length);
+    const hit=await db(`SELECT 1 FROM invitations WHERE handle=$1 AND plan='premium'`,[label]).catch(()=>({rows:[]}));
+    if(hit.rows[0])q="h="+encodeURIComponent(label);
+  }
+  if(q){
+    req.url="/api/invitations/share?"+q+"&g="+encodeURIComponent(u.searchParams.get("g")||"");
+    await getInvites().handle(req,res,"/api/invitations/share");return;
+  }
 }
 if(await getLink().serveSite(req,res))return;
 

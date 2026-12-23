@@ -109,16 +109,45 @@ button[aria-pressed=true]{outline:2px solid var(--a);outline-offset:-4px}
 <script>
 const SAMPLE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="400" height="500" fill="#d9c7a3"/><text x="200" y="255" text-anchor="middle" font-size="22" fill="#5a4522">Add your photo</text></svg>');
 const Q = new URLSearchParams(location.search), SLUG = Q.get('i');
-let mySlug = null, replies = [];
+let mySlug = null, replies = [], pub = {plan:null, handle:null, prices:{}, free:false};
 function shortLink(guest){
-  const names = `${s.n1}-and-${s.n2}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
-  return `https://invite.boltiv.ng/${names}-${mySlug}` + (guest ? '?g=' + encodeURIComponent(guest) : '');
+  const base = pub.plan === 'premium' ? `https://${pub.handle}.boltiv.ng/` : `https://invite.boltiv.ng/${pub.handle}`;
+  return base + (guest ? '?g=' + encodeURIComponent(guest) : '');
+}
+function publishBox(){
+  const box = el('div', {});
+  if(pub.plan === 'premium') return box;
+  const def = `${s.n1}-and-${s.n2}`.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+  const name = el('input', {value: pub.handle || def, readOnly: !!pub.handle, autocapitalize:'none'});
+  const hint = el('p', {});
+  const ideas = el('div', {});
+  const preview = () => hint.textContent = `Standard: invite.boltiv.ng/${name.value}  ·  Premium: ${name.value}.boltiv.ng`;
+  name.oninput = () => { name.value = name.value.toLowerCase().replace(/[^a-z0-9-]/g,''); preview(); };
+  preview();
+  box.append(el('strong', {textContent: pub.plan ? 'Upgrade to Premium' : 'Publish your invitation'}), name, hint, ideas);
+  for(const plan of pub.plan ? ['premium'] : ['standard','premium']){
+    const due = pub.free ? 0 : pub.prices[plan] - (pub.plan ? pub.prices[pub.plan] : 0);
+    const label = plan === 'standard' ? 'Standard' : 'Premium (own address, QR passes, thank-you page)';
+    box.append(el('button', {type:'button', className:'opt', style:'width:100%;margin-bottom:8px', textContent:`${label}: ${due > 0 ? '₦' + due.toLocaleString() : 'Free for testers'}`, onclick: async e => {
+      if(due > 0 && !confirm(`Pay ₦${due.toLocaleString()} from your BOLTIV wallet for ${label}?`)) return;
+      e.target.disabled = true; ideas.replaceChildren();
+      try {
+        clearTimeout(timer); await (queue = queue.then(push));
+        Object.assign(pub, await api('publish', {plan, handle:name.value})); panel('Guests');
+      } catch(err){
+        queue = Promise.resolve(); e.target.disabled = false;
+        if(!err.suggestions?.length) return alert(err.message);
+        ideas.replaceChildren(el('p', {textContent:err.message + ' Tap a free one:'}), ...err.suggestions.map(x => el('button', {type:'button', className:'opt', style:'width:100%;margin-bottom:8px', textContent:x, onclick: () => { name.value = x; preview(); ideas.replaceChildren(el('p', {textContent:'Selected. Now choose your plan below.'})); }})));
+      }
+    }}));
+  }
+  return box;
 }
 async function api(p, b){
   const token = window.boltivMemoryStorage?.getItem('boltivAuthToken') || '';
   const r = await fetch(window.BOLTIV_API_BASE + '/api/invitations/' + p, {method:b ? 'POST' : 'GET', credentials:SLUG ? 'omit' : 'include', headers:{'Content-Type':'application/json', ...(token && !SLUG ? {Authorization:'Bearer ' + token} : {})}, body:b ? JSON.stringify(b) : undefined});
   const d = await r.json();
-  if(!r.ok) throw new Error(d.message || 'Request failed.');
+  if(!r.ok) throw Object.assign(new Error(d.message || 'Request failed.'), {suggestions:d.suggestions});
   return d;
 }
 const $ = i => document.getElementById(i);
@@ -188,7 +217,7 @@ function draw(){
     try {
       const {code} = await api('rsvp', {slug:SLUG, name:who, coming:yes});
       $('done').textContent = `Thank you, ${who}. Reply received.`;
-      if(!yes) return;
+      if(!yes || !code) return;
       box.className = 'qr';
       const qr = el('div', {});
       box.replaceChildren(el('b', {textContent:'Your entry pass: ' + code}), el('p', {textContent:who + ', admit one. Screenshot this.'}), qr);
@@ -270,7 +299,7 @@ function panel(tab){
       lines.forEach(line => {
         const [name, phone=''] = line.split(',');
         const num = phone.replace(/\D/g,'').replace(/^0/,'234');
-        const link = mySlug ? shortLink(name.trim()) : '';
+        const link = pub.handle ? shortLink(name.trim()) : '';
         const msg = `Dear ${name.trim()}, you are invited to the wedding of ${s.n1} and ${s.n2}. ${link}`;
         const row = el('div', {className:'guest'});
         row.append(el('span', {textContent:name}),
@@ -282,7 +311,8 @@ function panel(tab){
     box.oninput = () => { s.list = box.value; save(); show(); };
     body.append(el('p', {textContent:'Paste your whole guest list once. Each person gets a greeting with their name.'}), box, out);
     show();
-    if(mySlug){
+    body.prepend(publishBox());
+    if(pub.handle){
       const link = shortLink();
       body.prepend(el('button', {type:'button', className:'opt', textContent:'Copy one link for everyone', onclick: () => navigator.clipboard.writeText(link).then(() => alert('Link copied.'), () => prompt('Copy this link', link))}));
     }
@@ -337,7 +367,7 @@ function studio(){
       s.guest = (Q.get('g') || '').slice(0,60);
     } else {
       const d = await api('mine');
-      Object.assign(s, d.data || {}); mySlug = d.slug; replies = d.replies; s.guest = '';
+      Object.assign(s, d.data || {}); pub = {plan:d.plan, handle:d.handle, prices:d.prices, free:d.free}; mySlug = d.slug; replies = d.replies; s.guest = '';
       if(!mySlug) await push();
       studio();
     }

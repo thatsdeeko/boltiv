@@ -288,6 +288,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 3
 <div class="box"><h2>Invitations</h2><p>Digital wedding invitations with guest replies.</p></div>
 <div class="stats"><div class="box"><b id="ivCount">0</b><p>Invitations</p></div><div class="box"><b id="ivReplies">0</b><p>Guest replies</p></div></div>
 <div class="box line"><div><h3>Open to all users</h3><p id="ivState">Off: only testers can see it.</p></div><input type="checkbox" id="ivOn" aria-label="Open to all users"></div>
+<div class="box"><h3>Prices (₦)</h3><p>Standard</p><input type="number" id="ivP1" min="0"><p>Premium</p><input type="number" id="ivP2" min="0"><p><label><input type="checkbox" id="ivCharge"> Charge testers too</label></p></div>
 <div class="box"><h3>Testers</h3><p>They can use it while it is off. One account email per line.</p><textarea id="ivTest" rows="5" placeholder="name@gmail.com"></textarea><button class="btn primary" id="ivSave" disabled>Save changes</button></div>
 </div></section>
 <section class="page" id="page-giftcard"><div class="gcx">
@@ -1320,9 +1321,9 @@ g("gcSave").onclick=async()=>{try{const d=await api("/api/admin/gift-cards",{met
 (()=>{const g=i=>document.getElementById(i);
 const state=()=>g("ivState").textContent=g("ivOn").checked?"On: every user can see it.":"Off: only testers can see it.";
 g("ivOn").onchange=state;
-const load=async()=>{try{const d=await api("/api/admin/invitations");g("ivOn").checked=d.settings.enabled;g("ivTest").value=d.settings.testers.join("\n");g("ivCount").textContent=d.stats.invitations;g("ivReplies").textContent=d.stats.replies;state();g("ivSave").disabled=false}catch(e){alert(e.message)}};
+const load=async()=>{try{const d=await api("/api/admin/invitations");g("ivOn").checked=d.settings.enabled;g("ivP1").value=d.settings.standard;g("ivP2").value=d.settings.premium;g("ivCharge").checked=d.settings.chargeTesters;g("ivTest").value=d.settings.testers.join("\n");g("ivCount").textContent=d.stats.invitations;g("ivReplies").textContent=d.stats.replies;state();g("ivSave").disabled=false}catch(e){alert(e.message)}};
 document.querySelector('[data-page="invitations"]').addEventListener("click",load);
-g("ivSave").onclick=async()=>{try{const d=await api("/api/admin/invitations",{method:"POST",body:JSON.stringify({enabled:g("ivOn").checked,testers:g("ivTest").value})});alert(d.message)}catch(e){alert(e.message)}};
+g("ivSave").onclick=async()=>{try{const d=await api("/api/admin/invitations",{method:"POST",body:JSON.stringify({enabled:g("ivOn").checked,standard:g("ivP1").value,premium:g("ivP2").value,chargeTesters:g("ivCharge").checked,testers:g("ivTest").value})});alert(d.message)}catch(e){alert(e.message)}};
 })();
 </script>
 </body>

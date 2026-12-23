@@ -7473,6 +7473,11 @@ if(!global.__boltivWrapped)global.__boltivWrapped=createWrapped({db,send,body,us
 await global.__boltivWrapped.handle(req,res,path);return;
 }
 
+// BOLTIV Invitations - see invitations.js
+if(path.startsWith("/api/invitations/")||path==="/api/admin/invitations"){
+  await (global.__boltivInvite||(global.__boltivInvite=require("./invitations")({db,send,body,clean,userFromToken,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf}))).handle(req,res,path);return;
+}
+
 // BOLTIV Gift Card - see gift-cards.js
 if(path.startsWith("/api/giftcards/")||path==="/api/admin/gift-cards"||path==="/api/webhooks/vtugate"){
 await getGiftCards().handle(req,res,path);return;

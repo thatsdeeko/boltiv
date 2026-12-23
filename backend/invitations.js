@@ -79,6 +79,7 @@ function sanitize(x,own){
   text("date",10);text("at",5);text("list",8000);
   for(const k of ["style","theme","font"])out[k]=Number.isInteger(x?.[k])&&x[k]>=0&&x[k]<10?x[k]:0;
   out.after=x?.after===true;
+  out.type=["wedding","birthday","naming","graduation","anniversary","other"].includes(x?.type)?x.type:"wedding";
   for(const [k,max] of [["photos",8],["asoPics",4]])out[k]=(Array.isArray(x?.[k])?x[k]:[]).filter(u=>own.has(u)).slice(0,max);
   return out;
 }
@@ -111,7 +112,7 @@ return {async handle(req,res,path){
       const esc=v=>String(v).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
       const to=`${SITE}/invite.html?i=${inv.slug}&g=${encodeURIComponent(String(q.get("g")||"").slice(0,60))}`;
       res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":`default-src 'none'; style-src 'unsafe-inline'; frame-src ${SITE}`});
-      res.end(`<!doctype html><meta charset="utf-8"><title>Invitation</title><meta property="og:title" content="${esc(data.n1)} &amp; ${esc(data.n2)} are getting married"><meta property="og:description" content="${esc(data.date)}, ${esc(data.venue)}. Tap to open your invitation."><meta property="og:image" content="${esc(data.photos[0]||SITE+"/boltiv-share.png")}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style><iframe src="${esc(to)}" title="Invitation" allow="clipboard-write"></iframe>`);
+      res.end(`<!doctype html><meta charset="utf-8"><title>Invitation</title><meta property="og:title" content="${esc(["wedding","anniversary",undefined].includes(data.type)&&data.n2?data.n1+" & "+data.n2:data.n1)}: you are invited"><meta property="og:description" content="${esc(data.date)}, ${esc(data.venue)}. Tap to open your invitation."><meta property="og:image" content="${esc(data.photos[0]||SITE+"/boltiv-share.png")}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style><iframe src="${esc(to)}" title="Invitation" allow="clipboard-write"></iframe>`);
       return true;
     }
     if(path==="/api/invitations/rsvp"&&req.method==="POST"){

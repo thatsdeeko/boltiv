@@ -616,6 +616,7 @@ n.insertAdjacentHTML("afterbegin",'<a href="/wrapped"><span><svg viewBox="0 0 24
 </style>
 <script>
 (async()=>{try{
+  await window.boltivAuthReady;
   const token=(window.boltivMemoryStorage&&boltivMemoryStorage.getItem("boltivAuthToken"))||"";
   const r=await fetch(window.BOLTIV_API_BASE+"/api/invitations/status",{credentials:"include",headers:token?{Authorization:"Bearer "+token}:{}});
   const d=await r.json(),strip=document.querySelector(".dm-strip");

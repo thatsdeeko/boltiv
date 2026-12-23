@@ -291,6 +291,7 @@ $('edit').onclick = () => {
 };
 (async () => {
   try {
+    if(!SLUG) await window.boltivAuthReady;
     if(SLUG){
       $('edit').remove();
       Object.assign(s, (await api('public?s=' + encodeURIComponent(SLUG))).data);

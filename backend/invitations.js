@@ -1,21 +1,76 @@
 // BOLTIV Invitations. Off by default; only tester emails can use it until the admin turns it on.
 const crypto=require("node:crypto");
 module.exports=function(d){
-const {db,send,body,clean,userFromToken,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf}=d;
+const {db,send,body,clean,userFromToken,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf,pool,addFinancialLedger}=d;
 const API=process.env.PUBLIC_API_URL||"https://boltiv-production.up.railway.app",SITE="https://boltiv.ng";
 const ready=(async()=>{
   await db(`CREATE TABLE IF NOT EXISTS invitations(id TEXT PRIMARY KEY,user_id TEXT UNIQUE NOT NULL,slug TEXT UNIQUE NOT NULL,data JSONB NOT NULL,created_at TIMESTAMPTZ DEFAULT NOW())`);
   await db(`CREATE TABLE IF NOT EXISTS invitation_photos(id TEXT PRIMARY KEY,invitation_id TEXT NOT NULL,mime TEXT NOT NULL,bytes BYTEA NOT NULL)`);
   await db(`CREATE TABLE IF NOT EXISTS invitation_rsvps(code TEXT PRIMARY KEY,invitation_id TEXT NOT NULL,name TEXT NOT NULL,coming BOOLEAN NOT NULL,created_at TIMESTAMPTZ DEFAULT NOW())`);
   await db(`CREATE UNIQUE INDEX IF NOT EXISTS invitation_rsvp_name ON invitation_rsvps(invitation_id,lower(name))`);
+  await db(`ALTER TABLE invitations ADD COLUMN IF NOT EXISTS plan TEXT, ADD COLUMN IF NOT EXISTS handle TEXT UNIQUE, ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ`);
 })();
-const settings=async()=>({enabled:false,testers:[],...(await getPlatformSetting("invitations",{}))});
+const settings=async()=>({enabled:false,testers:[],standard:3000,premium:5000,chargeTesters:false,...(await getPlatformSetting("invitations",{}))});
 const id=n=>crypto.randomBytes(n).toString("hex");
 const imgUrl=x=>`${API}/api/invitations/img?id=${x}`;
-async function open(userId){
-  const s=await settings();if(s.enabled)return true;
+async function isTester(userId,s){
   const r=await db(`SELECT email FROM users WHERE user_id=$1`,[String(userId)]);
   return s.testers.includes(String(r.rows[0]?.email||"").trim().toLowerCase());
+}
+async function open(userId){const s=await settings();return s.enabled||isTester(userId,s);}
+// Guests can see an invitation once it is published (testers can always preview theirs), until 90 days after the wedding.
+async function live(inv){
+  if(!inv||!await open(inv.user_id))return false;
+  if(!inv.plan)return isTester(inv.user_id,await settings());
+  const end=Math.min(Date.parse(inv.data.date)+91*864e5||Infinity,new Date(inv.paid_at).getTime()+366*864e5);
+  return Date.now()<end;
+}
+const RESERVED=new Set(["www","api","app","admin","mail","invite","invitations","boltiv","link","pay","support","help","blog","cdn","static","login","dashboard","account"]);
+// Free alternatives when a link name is taken: city, wedding date, "weds", year, then a number.
+async function suggest(uid,taken,plan){
+  const data=(await db(`SELECT data FROM invitations WHERE user_id=$1`,[uid])).rows[0]?.data||{};
+  const slug=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+  const base=slug(taken).slice(0,28).replace(/-+$/,""),d=new Date(data.date);
+  const day=isNaN(d)?"":d.getUTCDate()+d.toLocaleString("en-GB",{month:"short",timeZone:"UTC"}).slice(0,3).toLowerCase();
+  const ideas=[slug(String(data.city||"").split(",")[0]),day,isNaN(d)?"":d.getUTCFullYear(),2,3,4].filter(Boolean).map(x=>`${base}-${x}`);
+  if(base.includes("-and-"))ideas.splice(2,0,base.replace("-and-","-weds-"));
+  const out=[];
+  const linkTable=plan==="premium"&&(await db(`SELECT to_regclass('link_usernames') AS t`)).rows[0].t;
+  for(const x of ideas){
+    if(out.length===3)break;
+    if(x.length>40||x===taken)continue;
+    if((await db(`SELECT 1 FROM invitations WHERE handle=$1`,[x])).rows[0])continue;
+    if(linkTable&&(await db(`SELECT 1 FROM link_usernames WHERE username=$1`,[x])).rows[0])continue;
+    out.push(x);
+  }
+  return out;
+}
+async function publish(uid,plan,handle){
+  const s=await settings(),free=!s.chargeTesters&&await isTester(uid,s),c=await pool.connect();
+  const stop=(message,code=400)=>{throw Object.assign(new Error(message),{http:code});};
+  try{
+    await c.query("BEGIN");
+    const inv=(await c.query(`SELECT * FROM invitations WHERE user_id=$1 FOR UPDATE`,[uid])).rows[0];
+    if(!inv)stop("Create your invitation first.");
+    if(inv.plan===plan||inv.plan==="premium")stop("Your invitation is already published.");
+    const name=inv.handle||String(handle||"").trim().toLowerCase();
+    if(!/^[a-z0-9](-?[a-z0-9]){2,39}$/.test(name)||RESERVED.has(name))stop("Use 3 to 40 letters, numbers or single hyphens, and choose a different name if it is reserved.");
+    if((await c.query(`SELECT 1 FROM invitations WHERE handle=$1 AND id<>$2`,[name,inv.id])).rows[0])stop("That name is taken. Choose another.",409);
+    if(plan==="premium"){
+      const linkTable=(await c.query(`SELECT to_regclass('link_usernames') AS t`)).rows[0].t;
+      if(linkTable&&(await c.query(`SELECT 1 FROM link_usernames WHERE username=$1`,[name])).rows[0])stop("That name belongs to a website. Choose another.",409);
+    }
+    const due=free?0:Math.max(0,Number(s[plan])-(inv.plan?Number(s[inv.plan]):0));
+    if(due>0){
+      const w=await c.query(`UPDATE wallets SET balance=balance-$1,updated_at=NOW() WHERE user_id=$2 AND balance>=$1 RETURNING balance`,[due,uid]);
+      if(!w.rows[0])stop("Insufficient wallet balance. Fund your wallet and try again.");
+      await addFinancialLedger(c,{accountType:"customer_wallet",ownerId:uid,direction:"debit",amount:-due,balanceAfter:Number(w.rows[0].balance),reference:`WALLET-INV-${id(8).toUpperCase()}`,category:"invitation",description:`BOLTIV Invitation (${plan})`,metadata:{invitation:inv.id}});
+    }
+    await c.query(`UPDATE invitations SET plan=$2,handle=$3,paid_at=COALESCE(paid_at,NOW()) WHERE id=$1`,[inv.id,plan,name]);
+    await c.query("COMMIT");
+    return {plan,handle:name,charged:due};
+  }catch(e){await c.query("ROLLBACK");if(e.code==="23505")stop("That name is taken. Choose another.",409);throw e;}
+  finally{c.release();}
 }
 const bySlug=async slug=>(await db(`SELECT * FROM invitations WHERE slug=$1`,[clean(slug)])).rows[0];
 function sanitize(x,own){
@@ -39,7 +94,7 @@ return {async handle(req,res,path){
       }
       const a=await requireAdminCsrf(req);if(!a.success)return reply(a.statusCode||403,a);
       const b=await body(req),testers=String(b.testers||"").toLowerCase().split(/[\s,]+/).filter(Boolean).slice(0,20);
-      await db(`INSERT INTO platform_settings(key,value,updated_at) VALUES('invitations',$1::jsonb,NOW()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()`,[JSON.stringify({enabled:b.enabled===true,testers})]);
+      await db(`INSERT INTO platform_settings(key,value,updated_at) VALUES('invitations',$1::jsonb,NOW()) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()`,[JSON.stringify({enabled:b.enabled===true,testers,chargeTesters:b.chargeTesters===true,standard:Math.max(0,Math.round(Number(b.standard)||0)),premium:Math.max(0,Math.round(Number(b.premium)||0))})]);
       return reply(200,{message:"Invitation settings saved."});
     }
     const rl=rateLimit(req,"invitations",240,60000);if(!rl.allowed)return rateLimitedResponse(res,rl),true;
@@ -49,26 +104,26 @@ return {async handle(req,res,path){
       res.writeHead(200,{"Content-Type":p.mime,"Cache-Control":"public,max-age=31536000,immutable","Cross-Origin-Resource-Policy":"cross-origin","X-Content-Type-Options":"nosniff"});res.end(p.bytes);return true;
     }
     if(path==="/api/invitations/share"||path==="/api/invitations/public"){
-      const inv=await bySlug(q.get("s"));
-      if(!inv||!await open(inv.user_id))return reply(404,{message:"This invitation is not available."});
+      const inv=q.get("h")?(await db(`SELECT * FROM invitations WHERE handle=$1`,[clean(q.get("h"))])).rows[0]:await bySlug(q.get("s"));
+      if(!await live(inv))return reply(404,{message:"This invitation is not available."});
       const {list,...data}=inv.data;
-      if(path.endsWith("public"))return reply(200,{data});
+      if(path.endsWith("public"))return reply(200,{data:{...data,after:inv.plan==="standard"?false:data.after},slug:inv.slug});
       const esc=v=>String(v).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
       const to=`${SITE}/invite.html?i=${inv.slug}&g=${encodeURIComponent(String(q.get("g")||"").slice(0,60))}`;
-      res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});
-      res.end(`<!doctype html><meta charset="utf-8"><title>Invitation</title><meta property="og:title" content="${esc(data.n1)} &amp; ${esc(data.n2)} are getting married"><meta property="og:description" content="${esc(data.date)}, ${esc(data.venue)}. Tap to open your invitation."><meta property="og:image" content="${esc(data.photos[0]||SITE+"/boltiv-share.png")}"><meta http-equiv="refresh" content="0;url=${esc(to)}"><a href="${esc(to)}">Open invitation</a>`);
+      res.writeHead(200,{"Content-Type":"text/html; charset=utf-8","Content-Security-Policy":`default-src 'none'; style-src 'unsafe-inline'; frame-src ${SITE}`});
+      res.end(`<!doctype html><meta charset="utf-8"><title>Invitation</title><meta property="og:title" content="${esc(data.n1)} &amp; ${esc(data.n2)} are getting married"><meta property="og:description" content="${esc(data.date)}, ${esc(data.venue)}. Tap to open your invitation."><meta property="og:image" content="${esc(data.photos[0]||SITE+"/boltiv-share.png")}"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style><iframe src="${esc(to)}" title="Invitation" allow="clipboard-write"></iframe>`);
       return true;
     }
     if(path==="/api/invitations/rsvp"&&req.method==="POST"){
       const b=await body(req),inv=await bySlug(b.slug),name=String(b.name||"").trim().slice(0,60);
-      if(!inv||!await open(inv.user_id))return reply(404,{message:"This invitation is not available."});
+      if(!await live(inv))return reply(404,{message:"This invitation is not available."});
       if(!name)return reply(400,{message:"Enter your name."});
       const n=(await db(`SELECT COUNT(*)::int AS n FROM invitation_rsvps WHERE invitation_id=$1`,[inv.id])).rows[0].n;
       if(n>=2000)return reply(400,{message:"Replies are full."});
       // A second reply under the same name is refused so nobody can overwrite it or fetch that guest's pass.
       const r=await db(`INSERT INTO invitation_rsvps(code,invitation_id,name,coming) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING code`,[id(4).toUpperCase(),inv.id,name,b.coming===true]);
       if(!r.rows[0])return reply(409,{message:"A reply with this name already exists. Contact the host to change it."});
-      return reply(200,{code:r.rows[0].code});
+      return reply(200,{code:inv.plan==="standard"?null:r.rows[0].code});
     }
     const user=await userFromToken(req);
     if(!user)return reply(401,{message:"Please log in."});
@@ -78,10 +133,19 @@ return {async handle(req,res,path){
     let inv=(await db(`SELECT * FROM invitations WHERE user_id=$1`,[uid])).rows[0];
     if(path==="/api/invitations/mine"){
       const replies=inv?(await db(`SELECT name,coming,code FROM invitation_rsvps WHERE invitation_id=$1 ORDER BY created_at DESC`,[inv.id])).rows:[];
-      return reply(200,{slug:inv?.slug||null,data:inv?.data||null,replies});
+      const s=await settings();
+      return reply(200,{slug:inv?.slug||null,data:inv?.data||null,replies,plan:inv?.plan||null,handle:inv?.handle||null,prices:{standard:s.standard,premium:s.premium},free:!s.chargeTesters&&await isTester(uid,s)});
     }
     if(req.method!=="POST")return reply(404,{});
     const b=await body(req);
+    if(path==="/api/invitations/publish"){
+      if(!["standard","premium"].includes(b.plan))return reply(400,{message:"Choose a plan."});
+      try{return reply(200,await publish(uid,b.plan,b.handle));}
+      catch(e){
+        if(e.http!==409)throw e;
+        return reply(409,{message:e.message,suggestions:await suggest(uid,String(b.handle||"").trim().toLowerCase(),b.plan)});
+      }
+    }
     if(!inv)inv=(await db(`INSERT INTO invitations(id,user_id,slug,data) VALUES($1,$2,$3,'{}') ON CONFLICT(user_id) DO UPDATE SET user_id=EXCLUDED.user_id RETURNING *`,[id(12),uid,id(5)])).rows[0];
     if(path==="/api/invitations/photo"){
       const m=/^data:(image\/jpeg);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.data||""));
@@ -99,6 +163,6 @@ return {async handle(req,res,path){
       return reply(200,{slug:inv.slug});
     }
     return reply(404,{message:"Not found."});
-  }catch(e){console.error("INVITATIONS ERROR:",e.message);return reply(500,{message:"Something went wrong. Please try again."});}
+  }catch(e){if(e.http)return reply(e.http,{message:e.message});console.error("INVITATIONS ERROR:",e.message);return reply(500,{message:"Something went wrong. Please try again."});}
 }};
 };

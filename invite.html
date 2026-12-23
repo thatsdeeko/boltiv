@@ -110,6 +110,10 @@ button[aria-pressed=true]{outline:2px solid var(--a);outline-offset:-4px}
 const SAMPLE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="400" height="500" fill="#d9c7a3"/><text x="200" y="255" text-anchor="middle" font-size="22" fill="#5a4522">Add your photo</text></svg>');
 const Q = new URLSearchParams(location.search), SLUG = Q.get('i');
 let mySlug = null, replies = [];
+function shortLink(guest){
+  const names = `${s.n1}-and-${s.n2}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+  return `https://invite.boltiv.ng/${names}-${mySlug}` + (guest ? '?g=' + encodeURIComponent(guest) : '');
+}
 async function api(p, b){
   const token = window.boltivMemoryStorage?.getItem('boltivAuthToken') || '';
   const r = await fetch(window.BOLTIV_API_BASE + '/api/invitations/' + p, {method:b ? 'POST' : 'GET', credentials:SLUG ? 'omit' : 'include', headers:{'Content-Type':'application/json', ...(token && !SLUG ? {Authorization:'Bearer ' + token} : {})}, body:b ? JSON.stringify(b) : undefined});
@@ -266,7 +270,7 @@ function panel(tab){
       lines.forEach(line => {
         const [name, phone=''] = line.split(',');
         const num = phone.replace(/\D/g,'').replace(/^0/,'234');
-        const link = mySlug ? `${window.BOLTIV_API_BASE}/api/invitations/share?s=${mySlug}&g=${encodeURIComponent(name.trim())}` : '';
+        const link = mySlug ? shortLink(name.trim()) : '';
         const msg = `Dear ${name.trim()}, you are invited to the wedding of ${s.n1} and ${s.n2}. ${link}`;
         const row = el('div', {className:'guest'});
         row.append(el('span', {textContent:name}),
@@ -279,7 +283,7 @@ function panel(tab){
     body.append(el('p', {textContent:'Paste your whole guest list once. Each person gets a greeting with their name.'}), box, out);
     show();
     if(mySlug){
-      const link = `${window.BOLTIV_API_BASE}/api/invitations/share?s=${mySlug}`;
+      const link = shortLink();
       body.prepend(el('button', {type:'button', className:'opt', textContent:'Copy one link for everyone', onclick: () => navigator.clipboard.writeText(link).then(() => alert('Link copied.'), () => prompt('Copy this link', link))}));
     }
     body.append(el('p', {textContent:`Replies: ${replies.filter(r => r.coming).length} coming, ${replies.filter(r => !r.coming).length} not coming`}));

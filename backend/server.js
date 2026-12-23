@@ -7,6 +7,7 @@ const createBusinessManager=require("./business");
 const createLink=require("./link");
 const createGiftCards=require("./gift-cards");
 const createWrapped=require("./wrapped");
+function getInvites(){return global.__boltivInvite||(global.__boltivInvite=require("./invitations")({db,send,body,clean,userFromToken,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf}));}
 function getGiftCards(){return global.__boltivGift||(global.__boltivGift=createGiftCards({db,pool,send,body,clean,userFromToken,verifyPassword,addFinancialLedger,addNotification,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf}));}
 setTimeout(()=>getGiftCards(),20000).unref(); // start the status poller after boot
 
@@ -7247,6 +7248,13 @@ const server=http.createServer(
 async(req,res)=>{
 
 // BOLTIV Link customer websites (*.boltiv.link) are answered before anything else; they never touch the API rules below.
+// invite.boltiv.ng/umar-and-aisha-<code> is the short invitation link.
+if(String(req.headers.host||"").toLowerCase().split(":")[0]==="invite.boltiv.ng"){
+  const u=new URL(req.url,"http://x"),code=(u.pathname.match(/([a-f0-9]{10})\/?$/)||[])[1];
+  if(!code){res.writeHead(302,{Location:"https://boltiv.ng"});res.end();return;}
+  req.url="/api/invitations/share?s="+code+"&g="+encodeURIComponent(u.searchParams.get("g")||"");
+  await getInvites().handle(req,res,"/api/invitations/share");return;
+}
 if(await getLink().serveSite(req,res))return;
 
 if(req.method==="OPTIONS"){
@@ -7475,7 +7483,7 @@ await global.__boltivWrapped.handle(req,res,path);return;
 
 // BOLTIV Invitations - see invitations.js
 if(path.startsWith("/api/invitations/")||path==="/api/admin/invitations"){
-  await (global.__boltivInvite||(global.__boltivInvite=require("./invitations")({db,send,body,clean,userFromToken,getPlatformSetting,rateLimit,rateLimitedResponse,adminFromToken,requireAdminCsrf}))).handle(req,res,path);return;
+  await getInvites().handle(req,res,path);return;
 }
 
 // BOLTIV Gift Card - see gift-cards.js

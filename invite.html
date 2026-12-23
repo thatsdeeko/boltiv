@@ -99,6 +99,20 @@ button[aria-pressed=true]{outline:2px solid var(--a);outline-offset:-4px}
 #bar button{flex:1;border-radius:30px;padding:11px 4px;background:none;border:0;color:#fff;font-size:.9rem;font-weight:600}
 #bar button.main{background:var(--a)}
 .ribbon{position:sticky;top:0;z-index:3;background:#171210;color:#fff;padding:10px;font:600 .8rem system-ui,sans-serif}
+.pub{padding-bottom:18px;border-bottom:1px solid #9993;margin-bottom:6px}
+.pub h3{margin:0 0 2px;font-size:1.1rem}.pub p{margin:0 0 8px;opacity:.7;font-size:.85rem}
+.pub .small{text-align:center;margin:8px 0 0;font-size:.75rem}
+#panel .plan{display:block;width:100%;text-align:left;margin-top:10px;padding:14px;background:var(--card);color:var(--ink);border:1px solid #9995;border-radius:16px}
+#body .plan[aria-pressed=true]{border:2px solid var(--a);font-weight:400;background:var(--bg)}
+.plan .top{display:flex;justify-content:space-between;font-size:1.05rem}
+.plan .url{display:block;color:var(--a);font-weight:600;font-size:.85rem;margin:2px 0 6px}
+.plan ul{margin:0;padding-left:18px;font-size:.82rem;line-height:1.7;opacity:.8}
+.go{width:100%;margin-top:14px;border-radius:30px;padding:14px;font-weight:700}
+.chip{margin:0 6px 8px 0;padding:8px 14px;border-radius:30px;background:var(--bg);color:var(--ink);font-size:.85rem}
+.live{border:1px solid var(--a);border-radius:16px;padding:14px;margin-bottom:14px}
+.live b{display:block;margin:6px 0;font-size:1.05rem}
+.live .tag{font-size:.75rem;font-weight:700;color:var(--a)}
+.listhead{font-weight:700}
 </style>
 </head>
 <body>
@@ -115,32 +129,59 @@ function shortLink(guest){
   return base + (guest ? '?g=' + encodeURIComponent(guest) : '');
 }
 function publishBox(){
-  const box = el('div', {});
-  if(pub.plan === 'premium') return box;
-  const def = `${s.n1}-and-${s.n2}`.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
-  const name = el('input', {value: pub.handle || def, readOnly: !!pub.handle, autocapitalize:'none'});
-  const hint = el('p', {});
-  const ideas = el('div', {});
-  const preview = () => hint.textContent = `Standard: invite.boltiv.ng/${name.value}  ·  Premium: ${name.value}.boltiv.ng`;
-  name.oninput = () => { name.value = name.value.toLowerCase().replace(/[^a-z0-9-]/g,''); preview(); };
-  preview();
-  box.append(el('strong', {textContent: pub.plan ? 'Upgrade to Premium' : 'Publish your invitation'}), name, hint, ideas);
-  for(const plan of pub.plan ? ['premium'] : ['standard','premium']){
-    const due = pub.free ? 0 : pub.prices[plan] - (pub.plan ? pub.prices[pub.plan] : 0);
-    const label = plan === 'standard' ? 'Standard' : 'Premium (own address, QR passes, thank-you page)';
-    box.append(el('button', {type:'button', className:'opt', style:'width:100%;margin-bottom:8px', textContent:`${label}: ${due > 0 ? '₦' + due.toLocaleString() : 'Free for testers'}`, onclick: async e => {
-      if(due > 0 && !confirm(`Pay ₦${due.toLocaleString()} from your BOLTIV wallet for ${label}?`)) return;
-      e.target.disabled = true; ideas.replaceChildren();
-      try {
-        clearTimeout(timer); await (queue = queue.then(push));
-        Object.assign(pub, await api('publish', {plan, handle:name.value})); panel('Guests');
-      } catch(err){
-        queue = Promise.resolve(); e.target.disabled = false;
-        if(!err.suggestions?.length) return alert(err.message);
-        ideas.replaceChildren(el('p', {textContent:err.message + ' Tap a free one:'}), ...err.suggestions.map(x => el('button', {type:'button', className:'opt', style:'width:100%;margin-bottom:8px', textContent:x, onclick: () => { name.value = x; preview(); ideas.replaceChildren(el('p', {textContent:'Selected. Now choose your plan below.'})); }})));
-      }
-    }}));
+  const box = el('div', {className:'pub'});
+  const say = (tag, text, className='') => el(tag, {textContent:text, className});
+  if(pub.handle){
+    const link = shortLink();
+    const card = el('div', {className:'live'});
+    card.append(say('span', pub.plan === 'premium' ? 'Premium · Live' : 'Standard · Live', 'tag'), say('b', link.replace('https://','').replace(/\/$/,'')),
+      el('button', {type:'button', className:'go', textContent:'Copy link', onclick: e => navigator.clipboard.writeText(link).then(() => e.target.textContent = 'Copied', () => prompt('Copy this link', link))}));
+    box.append(card);
+    if(pub.plan === 'premium') return box;
   }
+  const def = `${s.n1}-and-${s.n2}`.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+  const name = el('input', {value: pub.handle || def, readOnly: !!pub.handle, autocapitalize:'none', spellcheck:false});
+  const ideas = el('div', {}), cards = el('div', {});
+  const go = el('button', {type:'button', className:'go'});
+  const plans = pub.plan ? ['premium'] : ['standard','premium'];
+  let plan = plans[0];
+  const due = p => pub.free ? 0 : Math.max(0, pub.prices[p] - (pub.plan ? pub.prices[pub.plan] : 0));
+  const money = n => n ? '₦' + n.toLocaleString() : 'Free';
+  const info = {
+    standard:['Standard', () => `invite.boltiv.ng/${name.value}`, ['All designs, colours and fonts','Photos and guest replies']],
+    premium:['Premium', () => `${name.value}.boltiv.ng`, ['Everything in Standard','Your own web address','QR entry passes and thank-you page']]
+  };
+  const paint = () => {
+    cards.replaceChildren(...plans.map(p => {
+      const [title, url, list] = info[p];
+      const b = el('button', {type:'button', className:'plan', onclick: () => { plan = p; paint(); }});
+      b.setAttribute('aria-pressed', p === plan);
+      const top = el('div', {className:'top'});
+      top.append(say('strong', title), say('strong', money(due(p))));
+      const ul = el('ul', {});
+      ul.append(...list.map(x => say('li', x)));
+      b.append(top, say('span', url(), 'url'), ul);
+      return b;
+    }));
+    go.textContent = due(plan) ? `Pay ${money(due(plan))} and publish` : 'Publish now';
+  };
+  name.oninput = () => { name.value = name.value.toLowerCase().replace(/[^a-z0-9-]/g,''); paint(); };
+  go.onclick = async () => {
+    if(due(plan) && !confirm(`Pay ${money(due(plan))} from your BOLTIV wallet for ${info[plan][0]}?`)) return;
+    go.disabled = true; go.textContent = 'Publishing…'; ideas.replaceChildren();
+    try {
+      clearTimeout(timer); await (queue = queue.then(push));
+      Object.assign(pub, await api('publish', {plan, handle:name.value})); panel('Guests');
+    } catch(err){
+      queue = Promise.resolve(); go.disabled = false; paint();
+      if(!err.suggestions?.length) return alert(err.message);
+      ideas.replaceChildren(say('p', err.message + ' Tap a free one:'), ...err.suggestions.map(x => el('button', {type:'button', className:'chip', textContent:x, onclick: () => { name.value = x; ideas.replaceChildren(); paint(); }})));
+    }
+  };
+  box.append(say('h3', pub.plan ? 'Upgrade to Premium' : 'Publish your invitation'));
+  if(!pub.handle) box.append(say('p', 'Choose your link name. It cannot be changed after publishing.'), name, ideas);
+  paint();
+  box.append(cards, go, say('p', 'Paid once from your BOLTIV wallet.', 'small'));
   return box;
 }
 async function api(p, b){
@@ -309,13 +350,9 @@ function panel(tab){
       });
     };
     box.oninput = () => { s.list = box.value; save(); show(); };
-    body.append(el('p', {textContent:'Paste your whole guest list once. Each person gets a greeting with their name.'}), box, out);
+    body.append(el('p', {className:'listhead', textContent:'Guest list. Paste everyone once. Each person gets a greeting with their name.'}), box, out);
     show();
     body.prepend(publishBox());
-    if(pub.handle){
-      const link = shortLink();
-      body.prepend(el('button', {type:'button', className:'opt', textContent:'Copy one link for everyone', onclick: () => navigator.clipboard.writeText(link).then(() => alert('Link copied.'), () => prompt('Copy this link', link))}));
-    }
     body.append(el('p', {textContent:`Replies: ${replies.filter(r => r.coming).length} coming, ${replies.filter(r => !r.coming).length} not coming`}));
     replies.forEach(r => body.append(el('div', {textContent:`${r.name}: ${r.coming ? 'coming, pass ' + r.code : 'not coming'}`})));
   }

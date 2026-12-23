@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wedding invitation</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Playfair+Display:wght@500&family=Cinzel&family=Marcellus&family=Bodoni+Moda&family=Dancing+Script:wght@600&family=Great+Vibes&family=Parisienne&family=Poppins:wght@600&family=Archivo:wght@800&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+<script src="/boltiv-api-config.js?v=1"></script>
+<script>if(!new URLSearchParams(location.search).get('i'))document.write('<script src="/boltiv-client.js?v=20260820-nostorage"><\/script>')</script>
+<style>
+:root{--bg:#fbf1e6;--ink:#1c1210;--a:#a87526;--card:#fffaf3}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Lora,Georgia,serif;text-align:center}
+#app{max-width:480px;margin:auto;padding-bottom:110px;overflow-wrap:anywhere}
+h1,h2,.d{font-family:var(--f),Georgia,serif;font-weight:500;line-height:1.15;margin:0;font-variant-numeric:lining-nums}
+h1{font-size:clamp(2.8rem,14vw,4.4rem)}
+h1 em{display:block;font-style:normal;font-size:.45em;color:var(--a);margin:6px 0}
+h2{font-size:1.9rem;margin-bottom:12px}
+img{display:block;width:100%;object-fit:cover}
+a{color:inherit;text-underline-offset:5px;text-decoration-color:var(--a)}
+.p{padding:40px 26px 0}
+.rule{width:48px;height:1px;background:var(--a);margin:18px auto}
+.acc{color:var(--a)}
+.big{font-size:5rem;color:var(--a)}
+.row{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--a);padding:14px 0;font-size:.8rem}
+.row b{display:block;font:500 2rem/1.2 var(--f),serif}
+.gal{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gal img{aspect-ratio:3/4}
+.gal img:last-child:nth-child(odd){grid-column:1/-1;aspect-ratio:4/3}
+.frame{margin:20px;padding:40px 18px;border:1px solid var(--a);outline:1px solid var(--a);outline-offset:5px}
+input,select,textarea{width:100%;padding:11px;margin:4px 0 10px;border:1px solid #9996;border-radius:4px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;cursor:pointer;border:1px solid var(--a);background:var(--a);color:#fff;border-radius:4px;padding:12px 18px}
+.cover{position:relative;color:#fff;min-height:92vh;display:flex;align-items:flex-end}
+.cover>img{position:absolute;inset:0;height:100%}
+.cover>div{position:relative;width:100%;padding:120px 22px 40px;background:linear-gradient(transparent,#000d)}
+.cover em{color:#fff}
+.tall{aspect-ratio:4/5}
+.arch{width:76%;margin:28px auto 0;aspect-ratio:3/4;border-radius:999px 999px 4px 4px;border:1px solid var(--a);padding:7px}
+.round{width:170px;height:170px;border-radius:50%;margin:0 auto 20px;border:1px solid var(--a);padding:6px}
+.mag{text-align:left;font-family:Archivo,sans-serif}
+.mag h1{text-transform:uppercase;font-size:clamp(3rem,16vw,5rem);line-height:.95}
+.band{background:var(--a);color:#fff;padding:28px 26px;margin-top:40px}
+.pass{background:var(--card);margin:56px 18px 0;border-radius:16px;overflow:hidden}
+.pass img{aspect-ratio:4/3}
+.tear{border-top:2px dashed var(--a);padding:18px}
+.page{min-height:92vh;display:flex;flex-direction:column;justify-content:center;padding:30px 26px}
+.pol{background:#fff;color:#222;padding:12px 12px 8px;margin:40px 34px 0;transform:rotate(-2deg);box-shadow:0 10px 24px #0003}
+.pol img{aspect-ratio:1}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 18px}
+.strip img{flex:0 0 82%;aspect-ratio:3/4;scroll-snap-align:center}
+.line{text-align:left;border-left:1px solid var(--a);margin:0 30px;padding-left:22px}
+.line p{position:relative}
+.line p::before{content:"";position:absolute;left:-27px;top:9px;width:9px;height:9px;border-radius:50%;background:var(--a)}
+.card{background:var(--card);padding:36px 22px;margin:40px 18px 0}
+#edit{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;z-index:3;background:#111c;border-color:#fff5;border-radius:30px;padding:6px 16px}
+#panel{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:auto;height:52%;overflow:auto;background:var(--card);border-top:2px solid var(--a);padding:0 16px calc(30px + env(safe-area-inset-bottom,0px));z-index:2;text-align:left;font-size:.9rem}
+#tabs{position:sticky;top:0;background:var(--card);display:flex;gap:4px;padding:10px 0}
+#tabs button,.opt{background:var(--bg);color:var(--ink);border-color:#9996;padding:9px 4px}
+#tabs button{flex:1;font-size:.8rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button[aria-pressed=true]{outline:2px solid var(--a);outline-offset:-4px}
+.thumb{display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.thumb img{height:70px}
+[hidden]{display:none!important}
+#app img{height:auto;aspect-ratio:auto}
+#app .gal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -26px;padding:0 26px 12px;scroll-padding:0 26px;scrollbar-width:none}
+#app .gal img{flex:0 0 86%;aspect-ratio:4/5;object-fit:contain;background:var(--card);border-radius:8px;scroll-snap-align:center}
+#app .gal img:only-child{flex-basis:100%}
+#app .arch{border-radius:50% 50% 4px 4px/18% 18% 4px 4px}
+#app .round{width:80%;border-radius:12px}
+#app .cover{display:block;min-height:0;color:var(--ink)}
+#app .cover>img{position:static}
+#app .cover>div{padding:26px 22px 0;background:none}
+#app .cover em{color:var(--a)}
+#app .strip{align-items:center}
+.qr{background:#fff;color:#111;border-radius:12px;padding:18px;margin-top:16px}
+.qr div{display:flex;justify-content:center}
+#app .qr img{width:180px;height:180px}
+.wa{background:#dcf8c6;color:#111;border-radius:10px;padding:6px;margin-bottom:12px}
+.wa img{height:160px}
+.wa b,.wa span{display:block;padding:4px 6px}
+.guest{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #9994}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="panel" hidden><div id="tabs"></div><div id="body"></div></div>
+<button id="edit">Edit</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const SAMPLE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="400" height="500" fill="#d9c7a3"/><text x="200" y="255" text-anchor="middle" font-size="22" fill="#5a4522">Add your photo</text></svg>');
+const Q = new URLSearchParams(location.search), SLUG = Q.get('i');
+let mySlug = null, replies = [];
+async function api(p, b){
+  const token = window.boltivMemoryStorage?.getItem('boltivAuthToken') || '';
+  const r = await fetch(window.BOLTIV_API_BASE + '/api/invitations/' + p, {method:b ? 'POST' : 'GET', credentials:SLUG ? 'omit' : 'include', headers:{'Content-Type':'application/json', ...(token && !SLUG ? {Authorization:'Bearer ' + token} : {})}, body:b ? JSON.stringify(b) : undefined});
+  const d = await r.json();
+  if(!r.ok) throw new Error(d.message || 'Request failed.');
+  return d;
+}
+const $ = i => document.getElementById(i);
+let s = {n1:'Umar',n2:'Aisha',intro:'You’re invited to celebrate our special day with us.',date:'2026-12-27',at:'16:00',venue:'The Grand Arena',city:'Kaduna, Nigeria',about:'Join us as we begin our journey together. Your presence will make our day even more special.',bye:'We can’t wait to see you there!',style:0,theme:0,font:0,photos:[],guest:'',aso:'Cream and gold lace',asoNote:'Ladies in cream with a gold gele. Gentlemen in cream with a gold cap.',thanks:'Thank you for celebrating with us. Your presence and prayers made our day.',after:false,asoPics:[],list:''};
+let timer, queue = Promise.resolve();
+async function push(){
+  for(const k of ['photos','asoPics']) for(let i=0;i<s[k].length;i++) if(s[k][i].startsWith('data:')) s[k][i] = (await api('photo', {data:s[k][i]})).url;
+  mySlug = (await api('save', {data:s})).slug;
+}
+const save = () => { if(!SLUG){ clearTimeout(timer); timer = setTimeout(() => queue = queue.then(push).catch(e => alert('Not saved: ' + e.message)), 900); } return true; };
+const themes = [['Cream gold','#fbf1e6','#1c1210','#a87526','#fffaf3'],['Emerald','#f5f4ec','#10231c','#17664d','#fff'],['Wine blush','#fbeeed','#2b1218','#8c2f45','#fff8f7'],['Navy','#fff','#121a33','#2b4183','#f3f5fb'],['Black gold','#171210','#f6ecdf','#a87526','#241d19'],['Terracotta','#f9efe7','#33190f','#a94f2d','#fffaf6'],['Lilac','#f5f1fa','#231a33','#6d4a9c','#fff'],['Sage','#eef1ea','#1f2a1f','#56704f','#fbfdf8'],['Burgundy','#2a0d15','#f8e9e3','#a8485c','#3a151f'],['Royal','#0e1433','#eef0fb','#5266b8','#18204a']];
+const fonts = [['Classic','Cormorant Garamond'],['Luxury','Playfair Display'],['Royal','Cinzel'],['Graceful','Marcellus'],['Editorial','Bodoni Moda'],['Handwritten','Dancing Script'],['Calligraphy','Great Vibes'],['Romantic','Parisienne'],['Modern','Poppins'],['Bold','Archivo']];
+const styles = ['Elegant','Magazine','Envelope','Ticket','Story','Arch','Minimal','Polaroid','Cinema','Programme'];
+let opened = false;
+function view(){
+  const t = k => String(s[k]).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const d = new Date(`${s.date}T${s.at}:00+01:00`), ok = !isNaN(d);
+  const f = o => ok ? d.toLocaleDateString('en-GB',{...o,timeZone:'Africa/Lagos'}) : '';
+  const date = f({weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const time = ok ? d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Lagos'}) + ' (WAT)' : '';
+  const p = s.photos.length ? s.photos : [SAMPLE];
+  const img = (c='') => `<img class="${c}" src="${p[0]}" alt="The couple">`;
+  const gal = p.length > 1 ? `<div class="p"><h2>Our moments</h2><div class="gal">${p.slice(1).map(x => `<img src="${x}" alt="">`).join('')}</div></div>` : '';
+  const names = `<h1>${t('n1')}<em>&amp;</em>${t('n2')}</h1>`;
+  const map = `<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.venue+', '+s.city)}">Get directions</a>`;
+  const where = `<p><b>${date}</b><br>${time}</p><p><b>${t('venue')}</b><br>${t('city')}</p><p>${map}</p>`;
+  const count = `<div class="p"><div class="row" id="count"></div></div>`;
+  const about = `<div class="p"><p>${t('about')}</p></div>`;
+  const end = `<div class="p"><h2>Aso-ebi</h2><p><b>${t('aso')}</b><br>${t('asoNote')}</p>${s.asoPics.length ? `<div class="gal">${s.asoPics.map(x => `<img src="${x}" alt="Aso-ebi style">`).join('')}</div>` : ''}<p class="acc">Fabric ordering coming soon</p></div><div class="p"><h2>Will you come?</h2><form id="rsvp"><input id="who" required placeholder="Your name" aria-label="Your name"><select aria-label="Your reply" id="ans"><option>Yes, I’ll be there</option><option>Sorry, I can’t make it</option></select><button>Send reply</button></form><p id="done" role="status"></p><div id="pass"></div><div class="rule"></div><p><i>${t('bye')}</i></p></div>`;
+  const tail = count + about + gal + end;
+  const mono = t('n1')[0] + ' &amp; ' + t('n2')[0];
+  return [
+    () => img('tall') + `<div class="p">${names}<p><i>${t('intro')}</i></p><div class="rule"></div>${where}</div>` + tail,
+    () => `<div class="mag"><div class="p">The wedding issue<h1>${t('n1')}<br><span class="acc">&amp; ${t('n2')}</span></h1></div>${img('tall')}<div class="band"><b class="d big" style="color:#fff">${f({day:'numeric',month:'short'})}</b><p>${t('intro')}</p></div><div class="p">${where}</div>${tail}</div>`,
+    () => opened ? `<div class="card">${img('round')}<p>Together with their families</p>${names}<p>request the honour of your presence</p>${where}</div>` + tail
+      : `<div class="page"><div class="frame" style="background:var(--card)"><div class="d big">${mono}</div><p>You have an invitation</p><button id="open">Open invitation</button></div></div>`,
+    () => `<div class="pass">${img()}<div class="p">Admit you and one guest${names}</div><div class="p">${where}</div><div class="tear d">${mono}</div></div>` + tail,
+    () => `<div class="cover">${img()}<div>${names}<p>Scroll to read</p></div></div><div class="page" style="background:var(--a);color:#fff"><h2>Our story</h2><p>${t('about')}</p></div><div class="page">${where}</div>` + count + gal + end,
+    () => `<div class="p">The wedding of</div>${img('arch')}<div class="p">${names}<div class="rule"></div>${where}</div>` + tail,
+    () => `<div class="page"><p>${t('intro')}</p>${names}<div class="rule"></div>${where}</div>${img('tall')}` + tail,
+    () => `<div class="pol">${img()}<div class="d" style="font-size:2rem;padding:8px">${t('n1')} &amp; ${t('n2')}</div></div><div class="p"><p>${t('intro')}</p>${where}</div>` + tail,
+    () => `<div class="p">${names}<p>A love story, now showing</p></div><div class="strip" style="margin-top:24px">${p.map(x => `<img src="${x}" alt="">`).join('')}</div><div class="p">${where}</div>` + count + about + end,
+    () => `<div class="frame">Order of the day${names}<p>${date}</p></div>${img('tall')}<div class="p"><h2>Programme</h2></div><div class="line">${['Wedding ceremony','Reception','Music and celebration'].map((n,i) => `<p><b>${ok ? new Date(+d+i*36e5).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Lagos'}) : ''}</b><br>${n}</p>`).join('')}</div><div class="p"><b>${t('venue')}</b><br>${t('city')}<br>${map}</div>` + tail
+  ][s.style]?.() ?? '';
+}
+function tick(){
+  const el = $('count'); if(!el) return;
+  const left = Math.max(0, (new Date(`${s.date}T${s.at}:00+01:00`) - Date.now())/1000) || 0;
+  el.innerHTML = [['Days',left/86400],['Hours',left%86400/3600],['Minutes',left%3600/60],['Seconds',left%60]].map(([n,v]) => `<div><b>${Math.floor(v)}</b>${n}</div>`).join('');
+}
+function draw(){
+  const th = themes[s.theme] || themes[0], r = document.documentElement.style;
+  ['--bg','--ink','--a','--card'].forEach((v,i) => r.setProperty(v, th[i+1]));
+  r.colorScheme = parseInt(th[1].slice(1,3),16) < 80 ? 'dark' : 'light';
+  r.setProperty('--f', `"${(fonts[s.font] || fonts[0])[1]}"`);
+  const safe = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  const pics = s.photos.length ? s.photos : [SAMPLE];
+  $('app').innerHTML = s.after
+    ? `<div class="p" style="padding-top:70px"><h1>Thank you</h1><div class="rule"></div><p>${safe(s.thanks)}</p><p class="d acc" style="font-size:2rem">${safe(s.n1)} &amp; ${safe(s.n2)}</p></div><div class="p"><div class="gal">${pics.map(x => `<img src="${x}" alt="">`).join('')}</div></div>`
+    : (s.guest ? `<div style="padding:62px 20px 8px" class="d acc"><span style="font-size:1.5rem">Dear ${safe(s.guest)},</span></div>` : '') + view();
+  tick();
+  if($('open')) $('open').onclick = () => { opened = true; draw(); };
+  if($('rsvp')) $('rsvp').onsubmit = async e => {
+    e.preventDefault();
+    const who = $('who').value.trim(), yes = $('ans').selectedIndex === 0, box = $('pass');
+    if(!SLUG){ $('done').textContent = 'This is your preview. Guests reply from your invitation link.'; return; }
+    try {
+      const {code} = await api('rsvp', {slug:SLUG, name:who, coming:yes});
+      $('done').textContent = `Thank you, ${who}. Reply received.`;
+      if(!yes) return;
+      box.className = 'qr';
+      const qr = el('div', {});
+      box.replaceChildren(el('b', {textContent:'Your entry pass: ' + code}), el('p', {textContent:who + ', admit one. Screenshot this.'}), qr);
+      if(window.QRCode) new QRCode(qr, {text:code, width:180, height:180});
+    } catch(err){ $('done').textContent = err.message; }
+  };
+}
+const el = (tag, props) => Object.assign(document.createElement(tag), props);
+const tabs = ['Design','Colour','Font','Photos','Details','Guests','Extras'];
+function panel(tab){
+  const body = $('body'); body.innerHTML = ''; body.className = '';
+  [...$('tabs').children].forEach(b => b.setAttribute('aria-pressed', b.textContent === tab));
+  const pick = (key, list) => {
+    body.className = 'grid';
+    list.forEach((item,i) => {
+      const b = el('button', {type:'button', className:'opt', textContent: Array.isArray(item) ? item[0] : item});
+      if(key === 'theme') b.style.borderLeft = `16px solid ${item[3]}`;
+      if(key === 'font') b.style.fontFamily = `"${item[1]}"`;
+      b.setAttribute('aria-pressed', i === s[key]);
+      b.onclick = () => { s[key] = i; opened = false; save(); draw(); panel(tab); if(key === 'style') scrollTo(0,0); };
+      body.append(b);
+    });
+  };
+  if(tab === 'Design') pick('style', styles);
+  if(tab === 'Colour') pick('theme', themes);
+  if(tab === 'Font') pick('font', fonts);
+  if(tab === 'Photos'){
+    const note = el('p', {textContent:'Add up to 8 photos. The first is your main photo.'});
+    const file = el('input', {type:'file', accept:'image/*', multiple:true});
+    file.onchange = async () => {
+      for(const x of [...file.files].slice(0, 8 - s.photos.length)){
+        try {
+          const bm = await createImageBitmap(x), k = Math.min(1, 800/bm.width);
+          const c = el('canvas', {width:bm.width*k, height:bm.height*k});
+          c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+          s.photos.push(c.toDataURL('image/jpeg', .75));
+        } catch { alertText = 'One photo could not be read.'; }
+      }
+      if(!save()) alertText = 'Phone storage is full, so these photos will not be kept after you close the page.';
+      draw(); panel(tab);
+    };
+    body.append(note, file);
+    if(alertText) { body.append(el('p', {textContent:alertText})); alertText = ''; }
+    s.photos.forEach((src,i) => {
+      const row = el('div', {className:'thumb'});
+      const main = el('button', {className:'opt', textContent: i ? 'Make main' : 'Main photo', onclick: () => { s.photos.unshift(...s.photos.splice(i,1)); save(); draw(); panel(tab); }});
+      const del = el('button', {className:'opt', textContent:'Remove', onclick: () => { s.photos.splice(i,1); save(); draw(); panel(tab); }});
+      row.append(el('img', {src, alt:''}), main, del); body.append(row);
+    });
+  }
+  if(tab === 'Photos'){
+    const f = el('input', {type:'file', accept:'image/*', multiple:true});
+    f.onchange = async () => {
+      for(const x of [...f.files].slice(0, 4 - s.asoPics.length)){
+        try {
+          const bm = await createImageBitmap(x), k = Math.min(1, 700/bm.width);
+          const c = el('canvas', {width:bm.width*k, height:bm.height*k});
+          c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+          s.asoPics.push(c.toDataURL('image/jpeg', .75));
+        } catch { alertText = 'One photo could not be read.'; }
+      }
+      if(!save()) alertText = 'Phone storage is full, so new photos will not be kept after you close the page.';
+      draw(); panel(tab);
+    };
+    body.append(el('p', {textContent:'Aso-ebi photos (up to 4): fabric or styles'}), f);
+    s.asoPics.forEach((src,i) => {
+      const row = el('div', {className:'thumb'});
+      row.append(el('img', {src, alt:''}), el('button', {className:'opt', textContent:'Remove', onclick: () => { s.asoPics.splice(i,1); save(); draw(); panel(tab); }}));
+      body.append(row);
+    });
+  }
+  if(tab === 'Guests'){
+    const box = el('textarea', {rows:5, value:s.list, placeholder:'One guest per line. Add a number after a comma if you like:\nAlhaji Bello, 08031234567\nHajiya Amina'});
+    const out = el('div', {});
+    const show = () => {
+      out.innerHTML = '';
+      const lines = s.list.split('\n').map(x => x.trim()).filter(Boolean);
+      out.append(el('p', {textContent:`${lines.length} guests`}));
+      lines.forEach(line => {
+        const [name, phone=''] = line.split(',');
+        const num = phone.replace(/\D/g,'').replace(/^0/,'234');
+        const link = mySlug ? `${window.BOLTIV_API_BASE}/api/invitations/share?s=${mySlug}&g=${encodeURIComponent(name.trim())}` : '';
+        const msg = `Dear ${name.trim()}, you are invited to the wedding of ${s.n1} and ${s.n2}. ${link}`;
+        const row = el('div', {className:'guest'});
+        row.append(el('span', {textContent:name}),
+          el('button', {type:'button', className:'opt', textContent:'Preview', onclick: () => { s.guest = name.trim(); s.after = false; save(); draw(); scrollTo(0,0); }}),
+          el('a', {textContent:'WhatsApp', target:'_blank', rel:'noopener', href:`https://wa.me/${num}?text=${encodeURIComponent(msg)}`}));
+        out.append(row);
+      });
+    };
+    box.oninput = () => { s.list = box.value; save(); show(); };
+    body.append(el('p', {textContent:'Paste your whole guest list once. Each person gets a greeting with their name.'}), box, out);
+    show();
+    if(mySlug){
+      const link = `${window.BOLTIV_API_BASE}/api/invitations/share?s=${mySlug}`;
+      body.prepend(el('button', {type:'button', className:'opt', textContent:'Copy one link for everyone', onclick: () => navigator.clipboard.writeText(link).then(() => alert('Link copied.'), () => prompt('Copy this link', link))}));
+    }
+    body.append(el('p', {textContent:`Replies: ${replies.filter(r => r.coming).length} coming, ${replies.filter(r => !r.coming).length} not coming`}));
+    replies.forEach(r => body.append(el('div', {textContent:`${r.name}: ${r.coming ? 'coming, pass ' + r.code : 'not coming'}`})));
+  }
+  if(tab === 'Extras'){
+    body.append(el('button', {type:'button', className:'opt', textContent: s.after ? 'Show the invitation' : 'Switch to thank-you page', onclick: () => { s.after = !s.after; save(); draw(); panel(tab); scrollTo(0,0); }}));
+    body.append(el('p', {textContent:'Guests see whichever page is showing here.'}));
+  }
+  if(tab === 'Details') Object.entries({n1:'First name',n2:'Second name',intro:'Invitation line',date:'Date',at:'Time',venue:'Venue',city:'City',about:'Message',bye:'Closing words',guest:'Guest greeting name',aso:'Aso-ebi fabric',asoNote:'Aso-ebi note',thanks:'Thank-you message'}).forEach(([k,name]) => {
+    const input = el(k === 'about' || k === 'intro' ? 'textarea' : 'input', {});
+    if(k === 'date') input.type = 'date';
+    if(k === 'at') input.type = 'time';
+    input.value = s[k];
+    input.oninput = () => { s[k] = input.value; save(); draw(); };
+    const label = el('label', {textContent:name}); label.append(input); body.append(label);
+  });
+}
+let alertText = '';
+tabs.forEach(n => $('tabs').append(el('button', {type:'button', textContent:n, onclick:() => panel(n)})));
+$('edit').onclick = () => {
+  const open = $('panel').hidden;
+  $('panel').hidden = !open; $('edit').textContent = open ? 'Done' : 'Edit';
+  $('app').style.paddingBottom = open ? '60vh' : '';
+  if(open) panel('Design');
+};
+(async () => {
+  try {
+    if(SLUG){
+      $('edit').remove();
+      Object.assign(s, (await api('public?s=' + encodeURIComponent(SLUG))).data);
+      s.guest = (Q.get('g') || '').slice(0,60);
+    } else {
+      const d = await api('mine');
+      Object.assign(s, d.data || {}); mySlug = d.slug; replies = d.replies; s.guest = '';
+      if(!mySlug) await push();
+    }
+    draw(); setInterval(tick, 1000);
+  } catch(e){
+    $('edit')?.remove();
+    $('app').replaceChildren(el('p', {textContent:e.message, style:'padding:80px 24px'}));
+  }
+})();
+</script>
+</body>
+</html>

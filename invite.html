@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wedding invitation</title>
+<title>BOLTIV Invitations</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Playfair+Display:wght@500&family=Cinzel&family=Marcellus&family=Bodoni+Moda&family=Dancing+Script:wght@600&family=Great+Vibes&family=Parisienne&family=Poppins:wght@600&family=Archivo:wght@800&family=Lora:ital@0;1&display=swap" rel="stylesheet">
 <script src="/boltiv-api-config.js?v=1"></script>
@@ -14,6 +14,11 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Lora,Georgia,serif;text-align:center}
 #app{max-width:480px;margin:auto;padding-bottom:110px;overflow-wrap:anywhere}
+body[data-event=birthday] h2{transform:rotate(-2deg)}
+body[data-event=birthday] #app img{border-radius:18px}
+body[data-event=naming] #app img{border-radius:28px}
+body[data-event=graduation] h2{border-block:2px solid var(--a);margin:0 0 12px;padding:6px 0;text-transform:uppercase;font-size:1.4rem}
+.ornbox{padding:52px 18px 8px}.orn{display:block;width:100%;height:auto}
 h1,h2,.d{font-family:var(--f),Georgia,serif;font-weight:500;line-height:1.15;margin:0;font-variant-numeric:lining-nums}
 h1{font-size:clamp(2.8rem,14vw,4.4rem)}
 h1 em{display:block;font-style:normal;font-size:.45em;color:var(--a);margin:6px 0}
@@ -157,6 +162,7 @@ button[aria-pressed=true]{outline:2px solid var(--a);outline-offset:-4px}
 .cost div{border:1px solid var(--a);border-radius:16px;background:var(--card);padding:14px 10px}
 .cost strong{display:block;font-size:1.5rem;color:var(--a)}.cost span{font-size:.75rem;overflow-wrap:anywhere}
 .intro .start{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:auto;max-width:448px;margin:auto;box-shadow:0 8px 24px #0004}
+.types .chip[aria-pressed=true]{background:var(--a);color:#fff}
 </style>
 </head>
 <body>
@@ -183,7 +189,7 @@ function publishBox(){
     box.append(card);
     if(pub.plan === 'premium') return box;
   }
-  const def = `${s.n1}-and-${s.n2}`.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+  const def = `${ev().two && s.n2 ? s.n1 + '-and-' + s.n2 : s.n1 + '-' + (s.type || 'event')}`.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
   const name = el('input', {value: pub.handle || def, readOnly: !!pub.handle, autocapitalize:'none', spellcheck:false});
   const ideas = el('div', {}), cards = el('div', {});
   const go = el('button', {type:'button', className:'go'});
@@ -257,6 +263,35 @@ const save = () => { if(!SLUG){ clearTimeout(timer); timer = setTimeout(() => qu
 const themes = [['Cream gold','#fbf1e6','#1c1210','#a87526','#fffaf3'],['Emerald','#f5f4ec','#10231c','#17664d','#fff'],['Wine blush','#fbeeed','#2b1218','#8c2f45','#fff8f7'],['Navy','#fff','#121a33','#2b4183','#f3f5fb'],['Black gold','#171210','#f6ecdf','#a87526','#241d19'],['Terracotta','#f9efe7','#33190f','#a94f2d','#fffaf6'],['Lilac','#f5f1fa','#231a33','#6d4a9c','#fff'],['Sage','#eef1ea','#1f2a1f','#56704f','#fbfdf8'],['Burgundy','#2a0d15','#f8e9e3','#a8485c','#3a151f'],['Royal','#0e1433','#eef0fb','#5266b8','#18204a']];
 const fonts = [['Classic','Cormorant Garamond'],['Luxury','Playfair Display'],['Royal','Cinzel'],['Graceful','Marcellus'],['Editorial','Bodoni Moda'],['Handwritten','Dancing Script'],['Calligraphy','Great Vibes'],['Romantic','Parisienne'],['Modern','Poppins'],['Bold','Archivo']];
 const styles = ['Elegant','Magazine','Envelope','Ticket','Story','Arch','Minimal','Polaroid','Cinema','Programme'];
+// two: two names. who: label for the name field. eyebrow, ask: formal wording. plan: programme lines.
+const EVENTS = {
+  wedding:{label:'Wedding', two:true, who:'First name', eyebrow:'Together with their families', ask:'request the honour of your presence at their wedding', plan:['Wedding ceremony','Reception','Music and celebration'], intro:'You’re invited to celebrate our special day with us.', about:'Join us as we begin our journey together. Your presence will make our day even more special.'},
+  birthday:{label:'Birthday', who:'Celebrant’s name', eyebrow:'Let’s celebrate', ask:'would love you at the birthday party', plan:['Guests arrive','Cake and toasts','Food and music'], intro:'You’re invited to my birthday celebration.', about:'Another year of grace. Come and share the food, the music and the joy with me.'},
+  naming:{label:'Naming ceremony', who:'Baby’s name or family name', eyebrow:'With gratitude to God', ask:'invites you to the naming ceremony', plan:['Naming and prayers','Refreshments','Celebration'], intro:'Please join us as we welcome our new baby.', about:'Our family has been blessed. We would be honoured to have you pray and rejoice with us.'},
+  graduation:{label:'Graduation', who:'Graduate’s name', eyebrow:'The journey paid off', ask:'invites you to a graduation celebration', plan:['Guests arrive','Toasts and speeches','Celebration'], intro:'You’re invited to celebrate my graduation.', about:'The hard work has paid off. Come and celebrate this milestone with me.'},
+  anniversary:{label:'Anniversary', two:true, who:'First name', eyebrow:'Still choosing each other', ask:'invite you to celebrate their anniversary', plan:['Guests arrive','Thanksgiving and toasts','Dinner and music'], intro:'Celebrate our years together with us.', about:'We are grateful for every year. Come and give thanks with us.'},
+  other:{label:'Other celebration', who:'Name or event title', eyebrow:'You’re invited', ask:'would love to have you', plan:['Guests arrive','Main programme','Refreshments'], intro:'You’re invited to celebrate with us.', about:'We would love to share this special occasion with you.'}
+};
+const ev = () => EVENTS[s.type] || EVENTS.wedding;
+const who = () => ev().two && s.n2 ? `${s.n1} & ${s.n2}` : s.n1;
+function setType(type){
+  for(const k of ['intro','about']) if(Object.values(EVENTS).some(e => e[k] === s[k])) s[k] = EVENTS[type][k];
+  if((s.type || 'wedding') !== type) Object.assign(s, LOOKS[type]);
+  s.type = type;
+}
+// Starting look for each event (design, colour, font). The host can change any of them afterwards.
+const LOOKS = {wedding:{style:0,theme:0,font:0}, birthday:{style:7,theme:5,font:5}, naming:{style:5,theme:7,font:3}, graduation:{style:1,theme:3,font:4}, anniversary:{style:2,theme:8,font:1}, other:{style:3,theme:4,font:8}};
+function ornament(type){
+  const svg = body => `<svg class="orn" viewBox="0 0 360 90" aria-hidden="true">${body}</svg>`;
+  const many = (n, fn) => Array.from({length:n}, (_, i) => fn(i)).join('');
+  const colours = ['var(--a)','#e2a93b','#d9606e','#3f8f86'];
+  if(type === 'birthday') return svg(many(34, i => `<rect x="${(i*47)%350}" y="${(i*29)%72+6}" width="${i%3 ? 6 : 11}" height="${i%3 ? 12 : 5}" rx="2" fill="${colours[i%4]}" transform="rotate(${i*37} ${(i*47)%350} ${(i*29)%72+6})"/>`));
+  if(type === 'naming') return svg(many(7, i => { const x = 30+i*50, y = 34+(i%2)*26; return `<path d="M${x} 0V${y}" stroke="var(--a)" opacity=".5"/><path transform="translate(${x} ${y+10})" d="M0-11L3-3 11-3 5 2 7 10 0 5-7 10-5 2-11-3-3-3Z" fill="var(--a)"/>`; }));
+  if(type === 'graduation') return svg('<g fill="var(--a)"><path d="M180 14L236 36 180 58 124 36Z"/><path d="M148 52v17c17 14 47 14 64 0V52l-32 13Z"/><path d="M230 39v30h4V37Z"/></g><path d="M20 45H100M260 45H340" stroke="var(--a)" stroke-width="2"/>');
+  if(type === 'anniversary') return svg('<g fill="none" stroke="var(--a)" stroke-width="4"><circle cx="164" cy="45" r="26"/><circle cx="196" cy="45" r="26"/></g><path d="M30 45H120M240 45H330" stroke="var(--a)"/>');
+  if(type === 'other') return svg(many(11, i => `<path d="M${15+i*33} 30l15 15-15 15-15-15Z" fill="${i%2 ? 'none' : 'var(--a)'}" stroke="var(--a)"/>`));
+  return svg('<g fill="none" stroke="var(--a)" stroke-width="1.5"><path d="M40 55Q110 20 180 48Q250 20 320 55"/>' + many(10, i => { const x = 62+i*26, y = 41+(i%2)*7; return `<path d="M${x} ${y}q8-17 17-5q-7 13-17 5"/>`; }) + '</g><circle cx="180" cy="48" r="5" fill="var(--a)"/>');
+}
 let opened = false;
 function view(){
   const t = k => String(s[k]).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -267,26 +302,27 @@ function view(){
   const p = s.photos.length ? s.photos : [SAMPLE];
   const img = (c='') => `<img class="${c}" src="${p[0]}" alt="The couple">`;
   const gal = p.length > 1 ? `<div class="p"><h2>Our moments</h2><div class="gal">${p.slice(1).map(x => `<img src="${x}" alt="">`).join('')}</div></div>` : '';
-  const names = `<h1>${t('n1')}<em>&amp;</em>${t('n2')}</h1>`;
+  const E = ev(), two = E.two && s.n2;
+  const names = `<h1>${t('n1')}${two ? `<em>&amp;</em>${t('n2')}` : ''}</h1>`;
   const map = `<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.venue+', '+s.city)}">Get directions</a>`;
   const where = `<p><b>${date}</b><br>${time}</p><p><b>${t('venue')}</b><br>${t('city')}</p><p>${map}</p>`;
   const count = `<div class="p"><div class="row" id="count"></div></div>`;
   const about = `<div class="p"><p>${t('about')}</p></div>`;
-  const end = `<div class="p"><h2>Aso-ebi</h2><p><b>${t('aso')}</b><br>${t('asoNote')}</p>${s.asoPics.length ? `<div class="gal">${s.asoPics.map(x => `<img src="${x}" alt="Aso-ebi style">`).join('')}</div>` : ''}<p class="acc">Fabric ordering coming soon</p></div><div class="p"><h2>Will you come?</h2><form id="rsvp"><input id="who" required placeholder="Your name" aria-label="Your name"><div class="choice"><label><input type="radio" name="ans" id="ans" checked><span>Joyfully accept</span></label><label><input type="radio" name="ans"><span>Regretfully decline</span></label></div><button>Send reply</button></form><p id="done" role="status"></p><div id="pass"></div><div class="rule"></div><p><i>${t('bye')}</i></p></div>`;
+  const end = `<div class="p"><h2>${s.type === 'wedding' || !s.type ? 'Aso-ebi' : 'Dress code'}</h2><p><b>${t('aso')}</b><br>${t('asoNote')}</p>${s.asoPics.length ? `<div class="gal">${s.asoPics.map(x => `<img src="${x}" alt="Aso-ebi style">`).join('')}</div>` : ''}<p class="acc">Fabric ordering coming soon</p></div><div class="p"><h2>Will you come?</h2><form id="rsvp"><input id="who" required placeholder="Your name" aria-label="Your name"><div class="choice"><label><input type="radio" name="ans" id="ans" checked><span>Joyfully accept</span></label><label><input type="radio" name="ans"><span>Regretfully decline</span></label></div><button>Send reply</button></form><p id="done" role="status"></p><div id="pass"></div><div class="rule"></div><p><i>${t('bye')}</i></p></div>`;
   const tail = count + about + gal + end;
-  const mono = t('n1')[0] + ' &amp; ' + t('n2')[0];
+  const mono = (s.n1[0] || '') && t('n1').slice(0,1) + (two ? ' &amp; ' + t('n2').slice(0,1) : '');
   return [
     () => img('tall') + `<div class="p">${names}<p><i>${t('intro')}</i></p><div class="rule"></div>${where}</div>` + tail,
-    () => `<div class="mag"><div class="p">The wedding issue<h1>${t('n1')}<br><span class="acc">&amp; ${t('n2')}</span></h1></div>${img('tall')}<div class="band"><b class="d big" style="color:#fff">${f({day:'numeric',month:'short'})}</b><p>${t('intro')}</p></div><div class="p">${where}</div>${tail}</div>`,
-    () => opened ? `<div class="card">${img('round')}<p>Together with their families</p>${names}<p>request the honour of your presence</p>${where}</div>` + tail
+    () => `<div class="mag"><div class="p">The ${E.label.toLowerCase()} issue<h1>${t('n1')}${two ? `<br><span class="acc">&amp; ${t('n2')}</span>` : ''}</h1></div>${img('tall')}<div class="band"><b class="d big" style="color:#fff">${f({day:'numeric',month:'short'})}</b><p>${t('intro')}</p></div><div class="p">${where}</div>${tail}</div>`,
+    () => opened ? `<div class="card">${img('round')}<p>${E.eyebrow}</p>${names}<p>${E.ask}</p>${where}</div>` + tail
       : `<div class="page"><div class="frame" style="background:var(--card)"><div class="d big">${mono}</div><p>You have an invitation</p><button id="open">Open invitation</button></div></div>`,
     () => `<div class="pass">${img()}<div class="p">Admit you and one guest${names}</div><div class="p">${where}</div><div class="tear d">${mono}</div></div>` + tail,
-    () => `<div class="cover">${img()}<div>${names}<p>Scroll to read</p></div></div><div class="page" style="background:var(--a);color:#fff"><h2>Our story</h2><p>${t('about')}</p></div><div class="page">${where}</div>` + count + gal + end,
+    () => `<div class="cover">${img()}<div>${names}<p>Scroll to read</p></div></div><div class="page" style="background:var(--a);color:#fff"><h2>${two ? 'Our story' : 'About the day'}</h2><p>${t('about')}</p></div><div class="page">${where}</div>` + count + gal + end,
     () => `<div class="p">The wedding of</div>${img('arch')}<div class="p">${names}<div class="rule"></div>${where}</div>` + tail,
     () => `<div class="page"><p>${t('intro')}</p>${names}<div class="rule"></div>${where}</div>${img('tall')}` + tail,
-    () => `<div class="pol">${img()}<div class="d" style="font-size:2rem;padding:8px">${t('n1')} &amp; ${t('n2')}</div></div><div class="p"><p>${t('intro')}</p>${where}</div>` + tail,
-    () => `<div class="p">${names}<p>A love story, now showing</p></div><div class="strip" style="margin-top:24px">${p.map(x => `<img src="${x}" alt="">`).join('')}</div><div class="p">${where}</div>` + count + about + end,
-    () => `<div class="frame">Order of the day${names}<p>${date}</p></div>${img('tall')}<div class="p"><h2>Programme</h2></div><div class="line">${['Wedding ceremony','Reception','Music and celebration'].map((n,i) => `<p><b>${ok ? new Date(+d+i*36e5).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Lagos'}) : ''}</b><br>${n}</p>`).join('')}</div><div class="p"><b>${t('venue')}</b><br>${t('city')}<br>${map}</div>` + tail
+    () => `<div class="pol">${img()}<div class="d" style="font-size:2rem;padding:8px">${t('n1')}${two ? ` &amp; ${t('n2')}` : ''}</div></div><div class="p"><p>${t('intro')}</p>${where}</div>` + tail,
+    () => `<div class="p">${names}<p>${E.eyebrow}</p></div><div class="strip" style="margin-top:24px">${p.map(x => `<img src="${x}" alt="">`).join('')}</div><div class="p">${where}</div>` + count + about + end,
+    () => `<div class="frame">${E.label}: order of the day${names}<p>${date}</p></div>${img('tall')}<div class="p"><h2>Programme</h2></div><div class="line">${E.plan.map((n,i) => `<p><b>${ok ? new Date(+d+i*36e5).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Lagos'}) : ''}</b><br>${n}</p>`).join('')}</div><div class="p"><b>${t('venue')}</b><br>${t('city')}<br>${map}</div>` + tail
   ][s.style]?.() ?? '';
 }
 function tick(){
@@ -298,12 +334,13 @@ function draw(){
   const th = themes[s.theme] || themes[0], r = document.documentElement.style;
   ['--bg','--ink','--a','--card'].forEach((v,i) => r.setProperty(v, th[i+1]));
   r.colorScheme = parseInt(th[1].slice(1,3),16) < 80 ? 'dark' : 'light';
+  document.body.dataset.event = s.type || 'wedding';
   r.setProperty('--f', `"${(fonts[s.font] || fonts[0])[1]}"`);
   const safe = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
   const pics = s.photos.length ? s.photos : [SAMPLE];
   $('app').innerHTML = s.after
-    ? `<div class="p" style="padding-top:70px"><h1>Thank you</h1><div class="rule"></div><p>${safe(s.thanks)}</p><p class="d acc" style="font-size:2rem">${safe(s.n1)} &amp; ${safe(s.n2)}</p></div><div class="p"><div class="gal">${pics.map(x => `<img src="${x}" alt="">`).join('')}</div></div>`
-    : (s.guest ? `<div style="padding:62px 20px 8px" class="d acc"><span style="font-size:1.5rem">Dear ${safe(s.guest)},</span></div>` : '') + view();
+    ? `<div class="p" style="padding-top:70px"><h1>Thank you</h1><div class="rule"></div><p>${safe(s.thanks)}</p><p class="d acc" style="font-size:2rem">${safe(who())}</p></div><div class="p"><div class="gal">${pics.map(x => `<img src="${x}" alt="">`).join('')}</div></div>`
+    : `<div class="ornbox">${ornament(s.type)}</div>` + (s.guest ? `<div style="padding:4px 20px 8px" class="d acc"><span style="font-size:1.5rem">Dear ${safe(s.guest)},</span></div>` : '') + view();
   tick();
   if($('open')) $('open').onclick = () => { opened = true; draw(); };
   if($('rsvp')) $('rsvp').onsubmit = async e => {
@@ -398,7 +435,7 @@ function panel(tab){
         const [name, phone=''] = line.split(',');
         const num = phone.replace(/\D/g,'').replace(/^0/,'234');
         const link = pub.handle ? shortLink(name.trim()) : '';
-        const msg = `Dear ${name.trim()}, you are invited to the wedding of ${s.n1} and ${s.n2}. ${link}`;
+        const msg = `Dear ${name.trim()}, you are invited: ${who()}, ${ev().label.toLowerCase()}. ${link}`;
         const row = el('div', {className:'guest'});
         row.append(el('span', {textContent:name}),
           el('button', {type:'button', className:'opt', textContent:'Preview', onclick: () => { s.guest = name.trim(); s.after = false; save(); draw(); scrollTo(0,0); }}),
@@ -428,7 +465,14 @@ function panel(tab){
     body.append(el('button', {type:'button', className:'opt', textContent: s.after ? 'Show the invitation' : 'Switch to thank-you page', onclick: () => { s.after = !s.after; save(); draw(); panel(tab); scrollTo(0,0); }}));
     body.append(el('p', {textContent:'Guests see whichever page is showing here.'}));
   }
-  if(tab === 'Details') Object.entries({n1:'First name',n2:'Second name',intro:'Invitation line',date:'Date',at:'Time',venue:'Venue',city:'City',about:'Message',bye:'Closing words',guest:'Guest greeting name',aso:'Aso-ebi fabric',asoNote:'Aso-ebi note',thanks:'Thank-you message'}).forEach(([k,name]) => {
+  if(tab === 'Details'){
+    const type = el('select', {});
+    type.append(...Object.entries(EVENTS).map(([v,e]) => el('option', {value:v, textContent:e.label})));
+    type.value = s.type || 'wedding';
+    type.onchange = () => { setType(type.value); save(); draw(); panel(tab); };
+    const label = el('label', {textContent:'Event type'}); label.append(type); body.append(label);
+  }
+  if(tab === 'Details') Object.entries({n1:ev().who, ...(ev().two ? {n2:'Second name'} : {}),intro:'Invitation line',date:'Date',at:'Time',venue:'Venue',city:'City',about:'Message',bye:'Closing words',guest:'Guest greeting name',aso:'Aso-ebi fabric',asoNote:'Aso-ebi note',thanks:'Thank-you message'}).forEach(([k,name]) => {
     const input = el(k === 'about' || k === 'intro' ? 'textarea' : 'input', {});
     if(k === 'date') input.type = 'date';
     if(k === 'at') input.type = 'time';
@@ -447,13 +491,14 @@ $('edit').onclick = () => {
 };
 function welcome(){
   const price = n => '₦' + Number(n).toLocaleString();
-  const mini = (cls, name) => `<figure class="${cls}"><div><i></i><b>Amina<br><em>&amp;</em><br>Yusuf</b><small>12 · 06 · 2027</small></div><figcaption>${name}</figcaption></figure>`;
+  const mini = (cls, name, title) => `<figure class="${cls}"><div><i></i><b>${title}</b><small>12 · 06 · 2027</small></div><figcaption>${name}</figcaption></figure>`;
   const page = el('div', {className:'intro'});
   page.innerHTML = `<a class="back" href="/dashboard.html">← Dashboard</a>
-    <p class="kicker">BOLTIV Invitations</p><h1>Your wedding, beautifully announced</h1>
+    <p class="kicker">BOLTIV Invitations</p><h1>Every celebration, beautifully announced</h1>
     <p class="sub">Create an invitation your guests will love to open, share it on WhatsApp and see who is coming.</p>
-    <div class="shots">${mini('m1','Elegant')}${mini('m2','Envelope')}${mini('m3','Magazine')}</div>
+    <div class="shots">${mini('m1','Wedding','Amina<br><em>&amp;</em><br>Yusuf')}${mini('m2','Birthday','Zainab<br><em>at</em><br>30')}${mini('m3','Naming','Baby<br>Musa')}</div>
     <p class="small">Sample designs. Choose from 10 designs, 10 colours and 10 fonts.</p>
+    <h2>What are you celebrating?</h2><div class="types"></div>
     <h2>How it works</h2>
     <ol><li><b>Add your details</b><span>Names, date, venue and your best photos.</span></li>
       <li><b>Make it yours</b><span>Pick a design, colour and font.</span></li>
@@ -462,7 +507,10 @@ function welcome(){
     <h2>Simple pricing</h2>
     <div class="cost"><div><b>Standard</b><strong>${price(pub.prices.standard)}</strong><span>invite.boltiv.ng/your-names</span></div>
       <div><b>Premium</b><strong>${price(pub.prices.premium)}</strong><span>your-names.boltiv.ng, QR passes and thank-you page</span></div></div>
-    <p class="small">Paid once per invitation from your BOLTIV wallet. Online for up to 90 days after the wedding.</p>`;
+    <p class="small">Paid once per invitation from your BOLTIV wallet. Online for up to 90 days after the event.</p>`;
+  const chips = Object.entries(EVENTS).map(([v,e]) => el('button', {type:'button', className:'chip', textContent:e.label, onclick:() => { setType(v); save(); draw(); mark(); }}));
+  const mark = () => chips.forEach((b,i) => b.setAttribute('aria-pressed', Object.keys(EVENTS)[i] === (s.type || 'wedding')));
+  page.querySelector('.types').append(...chips); mark();
   page.append(el('button', {type:'button', className:'go start', textContent: s.photos.length ? 'Continue my invitation' : 'Create my invitation', onclick:() => {
     page.remove(); $('app').hidden = false; $('bar').hidden = false; scrollTo(0,0);
     if(!s.photos.length){ $('edit').onclick(); panel('Details'); $('bar').hidden = true; }

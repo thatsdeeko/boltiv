@@ -14,8 +14,8 @@ const id=n=>crypto.randomBytes(n).toString("hex");
 const imgUrl=x=>`${API}/api/invitations/img?id=${x}`;
 async function open(userId){
   const s=await settings();if(s.enabled)return true;
-  const r=await db(`SELECT email FROM users WHERE id::text=$1`,[String(userId)]);
-  return s.testers.includes(String(r.rows[0]?.email||"").toLowerCase());
+  const r=await db(`SELECT email FROM users WHERE user_id=$1`,[String(userId)]);
+  return s.testers.includes(String(r.rows[0]?.email||"").trim().toLowerCase());
 }
 const bySlug=async slug=>(await db(`SELECT * FROM invitations WHERE slug=$1`,[clean(slug)])).rows[0];
 function sanitize(x,own){

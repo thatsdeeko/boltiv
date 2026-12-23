@@ -190,6 +190,7 @@ module.exports = function createLink(d) {
           const username = L.normUsername(b.username), err = L.validateUsername(username); if (err) fail(400, err);
           const count = (await c.query(`SELECT COUNT(*)::int n FROM link_sites WHERE user_id=$1`, [uid])).rows[0].n;
           if (count >= settings.maxSites) fail(409, `You can have up to ${settings.maxSites} websites.`, { code: "max_sites" });
+          if ((await db(`SELECT 1 FROM invitations WHERE handle=$1 AND plan='premium'`, [username]).catch(() => ({ rows: [] }))).rows.length) fail(409, "Sorry, this name is taken. Please choose another.", { code: "username_taken" });
           try { await c.query(`INSERT INTO link_usernames(username,user_id) VALUES($1,$2)`, [username, uid]); }
           catch (e) { if (e.code === "23505") fail(409, "Sorry, this name was just taken. Please choose another.", { code: "username_taken" }); throw e; }
           const balance = await debit(c, uid, total, ref, wantPrem ? `BOLTIV Link Premium website (${username}.${DOMAIN}, ${planDays} days)` : `BOLTIV Link website (${username}.${DOMAIN}, ${planDays} days)`, { username, days: planDays, premium: wantPrem });

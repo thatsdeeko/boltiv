@@ -14,7 +14,6 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Lora,Georgia,serif;text-align:center}
 #app{max-width:480px;margin:auto;padding-bottom:110px;overflow-wrap:anywhere}
-body[data-event=birthday] h2{transform:rotate(-2deg)}
 body[data-event=birthday] #app img{border-radius:18px}
 body[data-event=naming] #app img{border-radius:28px}
 body[data-event=graduation] h2{border-block:2px solid var(--a);margin:0 0 12px;padding:6px 0;text-transform:uppercase;font-size:1.4rem}
@@ -283,10 +282,24 @@ const EVENTS = {
   anniversary:{label:'Anniversary', two:true, who:'First name', eyebrow:'Still choosing each other', ask:'invite you to celebrate their anniversary', plan:['Guests arrive','Thanksgiving and toasts','Dinner and music'], intro:'Celebrate our years together with us.', about:'We are grateful for every year. Come and give thanks with us.'},
   other:{label:'Other celebration', who:'Name or event title', eyebrow:'You’re invited', ask:'would love to have you', plan:['Guests arrive','Main programme','Refreshments'], intro:'You’re invited to celebrate with us.', about:'We would love to share this special occasion with you.'}
 };
+// Voice and extras per event. Wedding values match the starting defaults so untouched text can be swapped.
+const extra = (gallery, bye, thanks, aso='', asoNote='') => ({gallery, bye, thanks, aso, asoNote});
+const thanksWe = 'Thank you for celebrating with us. Your presence and prayers made our day.';
+Object.assign(EVENTS.wedding, extra('Our moments', 'We can’t wait to see you there!', thanksWe, 'Cream and gold lace', 'Ladies in cream with a gold gele. Gentlemen in cream with a gold cap.'));
+Object.assign(EVENTS.birthday, extra('My moments', 'I can’t wait to celebrate with you!', 'Thank you for celebrating my birthday with me.'));
+Object.assign(EVENTS.naming, extra('Family moments', 'We look forward to welcoming you.', 'Thank you for your prayers and for celebrating our new baby.'));
+Object.assign(EVENTS.graduation, extra('My journey', 'See you at the celebration!', 'Thank you for celebrating my graduation with me.'));
+Object.assign(EVENTS.anniversary, extra('Through the years', 'We can’t wait to celebrate with you!', thanksWe));
+Object.assign(EVENTS.other, extra('Gallery', 'We look forward to seeing you!', 'Thank you for being part of the occasion.'));
+const SWAP = ['intro','about','bye','thanks','aso','asoNote'];
 const ev = () => EVENTS[s.type] || EVENTS.wedding;
+// Replaces another event's untouched default text, including on invitations saved earlier.
+function tidy(){
+  for(const k of SWAP) if(s[k] !== ev()[k] && Object.values(EVENTS).some(e => e[k] && e[k] === s[k])) s[k] = ev()[k];
+}
 const who = () => ev().two && s.n2 ? `${s.n1} & ${s.n2}` : s.n1;
 function setType(type){
-  for(const k of ['intro','about']) if(Object.values(EVENTS).some(e => e[k] === s[k])) s[k] = EVENTS[type][k];
+  for(const k of SWAP) if(Object.values(EVENTS).some(e => e[k] === s[k])) s[k] = EVENTS[type][k];
   if((s.type || 'wedding') !== type) Object.assign(s, LOOKS[type]);
   s.type = type;
 }
@@ -311,15 +324,16 @@ function view(){
   const date = f({weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const time = ok ? d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Africa/Lagos'}) + ' (WAT)' : '';
   const p = s.photos.length ? s.photos : [SAMPLE];
-  const img = (c='') => `<img class="${c}" src="${p[0]}" alt="The couple">`;
-  const gal = p.length > 1 ? `<div class="p"><h2>Our moments</h2><div class="gal">${p.slice(1).map(x => `<img src="${x}" alt="">`).join('')}</div></div>` : '';
+  const img = (c='') => `<img class="${c}" src="${p[0]}" alt="Event photo">`;
+  const gal = p.length > 1 ? `<div class="p"><h2>${ev().gallery}</h2><div class="gal">${p.slice(1).map(x => `<img src="${x}" alt="">`).join('')}</div></div>` : '';
   const E = ev(), two = E.two && s.n2;
   const names = `<h1>${t('n1')}${two ? `<em>&amp;</em>${t('n2')}` : ''}</h1>`;
   const map = `<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.venue+', '+s.city)}">Get directions</a>`;
   const where = `<p><b>${date}</b><br>${time}</p><p><b>${t('venue')}</b><br>${t('city')}</p><p>${map}</p>`;
   const count = `<div class="p"><div class="row" id="count"></div></div>`;
   const about = `<div class="p"><p>${t('about')}</p></div>`;
-  const end = `<div class="p"><h2>${s.type === 'wedding' || !s.type ? 'Aso-ebi' : 'Dress code'}</h2><p><b>${t('aso')}</b><br>${t('asoNote')}</p>${s.asoPics.length ? `<div class="gal">${s.asoPics.map(x => `<img src="${x}" alt="Aso-ebi style">`).join('')}</div>` : ''}<p class="acc">Fabric ordering coming soon</p></div><div class="p"><h2>Will you come?</h2><form id="rsvp"><input id="who" required placeholder="Your name" aria-label="Your name"><div class="choice"><label><input type="radio" name="ans" id="ans" checked><span>Joyfully accept</span></label><label><input type="radio" name="ans"><span>Regretfully decline</span></label></div><button>Send reply</button></form><p id="done" role="status"></p><div id="pass"></div><div class="rule"></div><p><i>${t('bye')}</i></p></div>`;
+  const dress = s.aso || s.asoNote || s.asoPics.length ? `<div class="p"><h2>${s.type === 'wedding' || !s.type ? 'Aso-ebi' : 'Dress code'}</h2><p><b>${t('aso')}</b><br>${t('asoNote')}</p>${s.asoPics.length ? `<div class="gal">${s.asoPics.map(x => `<img src="${x}" alt="Dress style">`).join('')}</div>` : ''}${s.type === 'wedding' || !s.type ? '<p class="acc">Fabric ordering coming soon</p>' : ''}</div>` : '';
+  const end = `${dress}<div class="p"><h2>Will you come?</h2><form id="rsvp"><input id="who" required placeholder="Your name" aria-label="Your name"><div class="choice"><label><input type="radio" name="ans" id="ans" checked><span>Joyfully accept</span></label><label><input type="radio" name="ans"><span>Regretfully decline</span></label></div><button>Send reply</button></form><p id="done" role="status"></p><div id="pass"></div><div class="rule"></div><p><i>${t('bye')}</i></p></div>`;
   const tail = count + about + gal + end;
   const mono = (s.n1[0] || '') && t('n1').slice(0,1) + (two ? ' &amp; ' + t('n2').slice(0,1) : '');
   return [
@@ -428,7 +442,7 @@ function panel(tab){
       if(!save()) alertText = 'Phone storage is full, so new photos will not be kept after you close the page.';
       draw(); panel(tab);
     };
-    body.append(el('p', {textContent:'Aso-ebi photos (up to 4): fabric or styles'}), f);
+    body.append(el('p', {textContent:'Dress code or aso-ebi photos (up to 4)'}), f);
     s.asoPics.forEach((src,i) => {
       const row = el('div', {className:'thumb'});
       row.append(el('img', {src, alt:''}), el('button', {className:'opt', textContent:'Remove', onclick: () => { s.asoPics.splice(i,1); save(); draw(); panel(tab); }}));
@@ -485,7 +499,7 @@ function panel(tab){
     type.onchange = () => { setType(type.value); save(); draw(); panel(tab); };
     const label = el('label', {textContent:'Event type'}); label.append(type); body.append(label);
   }
-  if(tab === 'Details') Object.entries({n1:ev().who, ...(ev().two ? {n2:'Second name'} : {}),intro:'Invitation line',date:'Date',at:'Time',venue:'Venue',city:'City',about:'Message',bye:'Closing words',guest:'Guest greeting name',aso:'Aso-ebi fabric',asoNote:'Aso-ebi note',thanks:'Thank-you message'}).forEach(([k,name]) => {
+  if(tab === 'Details') Object.entries({n1:ev().who, ...(ev().two ? {n2:'Second name'} : {}),intro:'Invitation line',date:'Date',at:'Time',venue:'Venue',city:'City',about:'Message',bye:'Closing words',guest:'Guest greeting name',aso:'Dress code or aso-ebi (optional)',asoNote:'Dress note (optional)',thanks:'Thank-you message'}).forEach(([k,name]) => {
     const input = el(k === 'about' || k === 'intro' ? 'textarea' : 'input', {});
     if(k === 'date') input.type = 'date';
     if(k === 'at') input.type = 'time';
@@ -589,7 +603,7 @@ function studio(){
       document.body.append(el('a', {className:'mylink', href:'invite.html', textContent:'‹ My invitations'}));
       if(fresh){ history.replaceState(null, '', 'invite.html?e=' + ID); $('edit').onclick(); panel('Details'); $('bar').hidden = true; }
     }
-    draw(); setInterval(tick, 1000);
+    tidy(); draw(); setInterval(tick, 1000);
   } catch(e){
     $('edit')?.remove();
     $('app').replaceChildren(el('p', {textContent:e.message, style:'padding:80px 24px'}));

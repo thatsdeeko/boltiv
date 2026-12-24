@@ -44,6 +44,20 @@
 @media(max-width:560px){.services-topbar{margin-top:18px;margin-bottom:25px}.services-grid{grid-template-columns:1fr;gap:11px}.service-card{padding:14px;border-radius:18px}.service-card-icon{width:44px;height:44px;flex-basis:44px;border-radius:13px}.service-group-note{display:none}.services-heading h1{font-size:34px}}
 .service-group-link{font-size:11px;font-weight:800;color:#D4AF37;text-decoration:none}
 </style>
+<style>
+body.boltiv-animated-home,.services-page{background:var(--t-bg-ffffff,#fff)!important;background-image:none!important}
+.services-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.services-grid .service-card{position:relative;flex-direction:column;align-items:flex-start!important;gap:10px!important;padding:14px!important;border-radius:16px!important;box-shadow:none!important;transform:none!important}
+.services-grid .service-card-icon{width:38px!important;height:38px!important;flex:0 0 38px!important;border-radius:11px!important;background:#0e1a3a!important;border:0!important;color:#e0b73e!important}
+.services-grid .service-card-icon svg{width:20px;height:20px}
+.services-grid .service-arrow{position:absolute;top:14px;right:14px}
+#svq{width:100%;box-sizing:border-box;padding:12px 16px;border:1px solid var(--t-bd-eee8d9,#e4e1d8);border-radius:12px;background:transparent;color:inherit;font-size:16px}
+.services-grid .service-card[hidden]{display:none!important}
+.service-group-head,.services-grid .service-arrow,.services-grid .soon-badge{display:none!important}
+.service-group{margin-top:10px!important}
+.services-grid .service-card::after{content:"Active";position:absolute;top:12px;right:10px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:20px;border:1px solid #2f8a57;color:#2f8a57}
+.services-grid .service-card.soon::after{content:"Coming soon";border-color:#b08a1e;color:#b08a1e}
+</style>
 </head>
 <body class="boltiv-animated-home">
 <div class="page boltiv-home services-page">
@@ -59,6 +73,7 @@
 <main>
 <div class="services-topbar"><a class="services-back" href="/dashboard"><span aria-hidden="true">←</span> Back to dashboard</a></div>
 <section class="services-heading"><div class="services-kicker">EVERYDAY SERVICES</div><h1>Pay for the things you use every day.</h1><p>Buy airtime, data, cable TV, electricity and exam PINs from one wallet. More services are on the way.</p></section>
+<input id="svq" type="search" placeholder="Search services" aria-label="Search services" autocomplete="off">
 <section class="service-group" aria-labelledby="available-services"><div class="service-group-head"><h2 class="service-group-title" id="available-services">AVAILABLE NOW</h2><span class="service-group-note">Ready to use</span></div><div class="services-grid">
 <a class="service-card" href="/airtime"><span class="service-card-icon"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2"></rect><path d="M10 6h4M11 18h2"></path></svg></span><span class="service-card-copy"><strong>Airtime</strong><small>Recharge any network instantly.</small></span><span class="service-arrow">›</span></a>
 <a class="service-card" href="/bulk-airtime"><span class="service-card-icon"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.2"></rect><path d="M3 8v8M21 8v8M10 6h4M11 18h2"></path></svg></span><span class="service-card-copy"><strong>Bulk Airtime</strong><small>Recharge up to 50 numbers in one go.</small></span><span class="service-arrow">›</span></a>
@@ -88,5 +103,18 @@
 <nav class="bottom-nav"><button class="nav-item active" data-page="/dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3.5 10.5 8.5-7 8.5 7v9a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1z"></path><path d="M9.5 20.5v-6h5v6"></path></svg></span><span>Home</span></button><button class="nav-item" data-page="/wallet"><span class="nav-icon nav-icon-text">₦</span><span>Wallet</span></button><button class="nav-item" data-page="/cards"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.6"></rect><path d="M3 10.2h18M7 15h3.2"></path></svg></span><span>Cards</span></button><button class="nav-item" data-page="/transactions"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"></path></svg></span><span>Activity</span></button><button class="nav-item" data-page="/profile"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2"></circle><path d="M5.5 20a6.5 6.5 0 0 1 13 0"></path></svg></span><span>Profile</span></button></nav>
 <script>document.querySelectorAll('.nav-item').forEach(i=>i.onclick=()=>location.href=i.dataset.page);</script>
 <script src="boltiv-service-availability.js?v=20261009"></script>
+<script>
+// Unavailable services go to the bottom.
+const grids=document.querySelectorAll(".services-grid");
+document.querySelectorAll(".services-grid .service-card.soon").forEach(c=>grids[grids.length-1].append(c));
+document.getElementById("svq").addEventListener("input",e=>{
+  const q=e.target.value.trim().toLowerCase();
+  document.querySelectorAll(".service-group").forEach(g=>{
+    let n=0;
+    g.querySelectorAll(".service-card").forEach(c=>{c.hidden=!c.textContent.toLowerCase().includes(q);if(!c.hidden)n++});
+    g.hidden=!n;
+  });
+});
+</script>
 </body>
 </html>

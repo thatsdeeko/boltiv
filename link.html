@@ -64,12 +64,36 @@ label{display:block;font-size:12.5px;font-weight:800;margin:14px 0 6px;letter-sp
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin:8px 0}.pcell{position:relative;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:var(--cd)}.pcell>img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}.pcell .main{position:absolute;top:6px;left:6px;background:var(--g);color:#1a1403;font:800 11px system-ui;padding:3px 9px;border-radius:99px}.pbt{display:flex}.pbt button{flex:1;border:0;border-top:1px solid var(--ln);background:var(--cd);padding:9px 2px;font:700 12px inherit;font-family:inherit;cursor:pointer;color:var(--tx)}.pbt button:disabled{opacity:.3}.pbt button+button{border-left:1px solid var(--ln)}.pbt .no{color:#b42318}.padd{border:2px dashed var(--ln);border-radius:14px;background:none;aspect-ratio:1/1;display:grid;place-content:center;gap:2px;color:var(--mu);cursor:pointer;font-family:inherit}.padd b{font-size:28px}
 </style>
 <link href="link-brand.css?v=20261130-brand" rel="stylesheet"/>
+<style>
+.lh-hero{margin:14px 0 0;padding:28px 18px 18px;border-radius:28px;text-align:center;color:#fff;overflow:hidden;background:radial-gradient(100% 60% at 0 0,#3550b8,transparent 65%),linear-gradient(170deg,#14225a,#070b1a 80%)}
+.lh-hero h1{color:#fff;margin:0 0 10px;font-size:clamp(1.9rem,8vw,2.6rem);line-height:1.15}.lh-hero h1 span{color:#f0c85a}.lh-hero p{color:#c3c9dd;margin:0 auto;max-width:32ch}
+.lh-hero>a{display:inline-block;margin-top:14px;color:#c3c9dd;font-weight:700;font-size:14px}
+.lh-fan{position:relative;height:250px;margin:24px 0}
+.lh-ph{position:absolute;left:50%;top:0;width:124px;height:232px;margin-left:-62px;border:4px solid #05070f;border-radius:22px;padding:12px 9px;text-align:left;box-shadow:0 18px 30px #0009}
+.lh-ph small{font-weight:800;font-size:8.5px}.lh-ph h5{margin:6px 0 10px;font:700 17px/1.1 Georgia,serif}.lh-ph svg{display:block;width:100%;height:104px;border-radius:10px}.lh-ph u{display:block;height:20px;margin-top:10px;border-radius:20px;background:currentColor}
+.lh-ph.l{transform:translate(-92px,16px) rotate(-9deg)}.lh-ph.r{transform:translate(92px,16px) rotate(9deg)}.lh-ph.c{z-index:1}
+.lh-main,.lh-acts>*,.lh-chips button,.lh-kinds button{font-family:inherit;cursor:pointer;border:0}
+.lh-main{display:block;width:100%;padding:16px;border-radius:30px;background:linear-gradient(100deg,#ffe39a,#d99f24);color:#0e1a3a;font-weight:800;font-size:16px}
+.lh-h{margin:30px 0 12px}
+.lh-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.lh-totals div{color:#fff;border-radius:16px;padding:14px 4px;text-align:center;font-size:13px;background:#22336f}.lh-totals div:nth-child(2){background:#1a6345}.lh-totals div:nth-child(3){background:#8c5a12}.lh-totals b{display:block;font-size:24px}
+#lhq{width:100%;box-sizing:border-box;padding:12px 16px;border-radius:12px;border:1px solid #9996;font-size:16px}
+.lh-chips{display:flex;gap:8px;margin:10px 0 14px}.lh-chips button{padding:8px 16px;border-radius:30px;border:1px solid #9996;background:none;color:inherit;font-weight:700}.lh-chips button[aria-pressed=true]{background:#0e1a3a;color:#f0c85a;border-color:#f0c85a}
+.lh-site{background:#fff;color:#0e1a3a;border-radius:22px;overflow:hidden;margin-bottom:16px;box-shadow:0 12px 28px #0e1a3a22}.lh-site[hidden]{display:none}
+.lh-shot{padding:20px 14px 14px}.lh-shot h4{margin:0 0 14px;font:700 22px/1.2 Georgia,serif;color:inherit;overflow-wrap:anywhere}.lh-shot p{margin:0;opacity:.7;color:inherit}
+.lh-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lh-tiles figure{margin:0;font-size:11.5px;min-width:0}.lh-tiles img,.lh-tiles figure>span{display:flex;align-items:center;justify-content:center;width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;margin-bottom:5px;font:700 26px Georgia,serif;text-transform:uppercase}.lh-tiles b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lh-info{padding:14px}.lh-line{display:flex;justify-content:space-between;gap:8px;align-items:center}.lh-line b{font-size:17px;overflow-wrap:anywhere}.lh-line i{font-style:normal;font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;background:#e3f3ea;color:#1f7a4a;white-space:nowrap}.lh-line i.w{background:#fbf0d4;color:#8a6a0c}
+.lh-info em{font-style:normal;color:#8a6a0c;font-weight:700;font-size:13px;overflow-wrap:anywhere}
+.lh-time{font-size:12.5px;color:#5d6479;margin:10px 0 14px}.lh-time u{display:block;height:5px;border-radius:5px;background:#e7e3d8;margin-top:6px}.lh-time s{display:block;height:5px;border-radius:5px;background:#2f8a57}.lh-time.low s{background:#d08a1e}
+.lh-acts{display:flex;gap:8px}.lh-acts>*{flex:1;text-align:center;padding:12px 4px;border-radius:12px;background:#eef0f6;color:#0e1a3a;font-weight:800;font-size:14px;text-decoration:none}.lh-acts>:first-child{background:#0e1a3a;color:#fff}
+.lh-kinds,.lh-plans{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lh-kinds button{color:#fff;border-radius:20px;padding:9px 9px 14px}.lh-kinds svg{display:block;width:100%;aspect-ratio:1;border-radius:12px;margin-bottom:8px}.lh-kinds b{display:block;font-size:16px}.lh-kinds span{font-size:12px}
+.lh-plans>div{border-radius:20px;padding:16px 12px;background:#fff;color:#0e1a3a;border:1px solid #9993}.lh-plans>div.p{background:linear-gradient(160deg,#1d2c6b,#090e24);color:#fff;border:2px solid #e0b73e}.lh-plans strong{display:block;font-size:25px;margin:4px 0}.lh-plans span{font-size:12.5px;opacity:.75}
+</style>
 </head>
 <body>
 <header class="top"><div class="w ti" id="hd"><span class="logo">BOLTIV <span>LINK</span></span></div></header>
 <div class="w" id="app"><div class="card">Loading…</div></div>
 <nav class="bar" id="bar" hidden></nav>
 <div id="layer"></div>
-<script src="/link-app.js?v=20261130-premium6"></script>
+<script src="/link-app.js?v=20261226-home"></script>
 </body>
 </html>

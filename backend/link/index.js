@@ -90,7 +90,12 @@ module.exports = function createLink(d) {
     colors: s.draft && s.draft.theme ? { primary: s.draft.theme.primary, accent: s.draft.theme.accent, bg: s.draft.theme.bg, text: s.draft.theme.text } : null, state: L.siteState(s, now), premiumUntil: s.premium_until || null, premium: PREM.isPremium(s, now), expiresAt: s.expires_at, daysLeft: L.daysLeft(s.expires_at, now), publishedAt: s.published_at, hasUnpublished: !s.published || JSON.stringify(s.published) !== JSON.stringify(s.draft) });
   async function listFor(uid, now) {
     const r = await db(`SELECT s.*,COALESCE((SELECT SUM(views) FROM link_stats x WHERE x.site_id=s.id AND x.day>CURRENT_DATE-30),0)::int AS views30 FROM link_sites s WHERE s.user_id=$1 ORDER BY s.id DESC`, [uid]);
-    return r.rows.map(s => ({ ...summary(s, now), views30: s.views30 }));
+    return r.rows.map(s => {
+      const d = s.draft || {}, list = (d.products && d.products.length ? d.products : d.services) || [];
+      const preview = { headline: String((d.brand && (d.brand.headline || d.brand.tagline)) || "").slice(0, 70),
+        items: list.filter(p => p && p.name && !p.hidden).slice(0, 3).map(p => ({ name: String(p.name).slice(0, 40), price: Number(p.price) || 0, image: p.image || "" })) };
+      return { ...summary(s, now), views30: s.views30, preview };
+    });
   }
   const walletOf = async uid => Number(((await db(`SELECT balance FROM wallets WHERE user_id=$1`, [uid])).rows[0] || {}).balance || 0);
   const templateList = () => L.TEMPLATE_IDS.map(id => { const t = L.TEMPLATES[id]; return { id, name: t.name, category: t.category, blurb: t.blurb, palettes: t.palettes, headFont: t.theme.headFont, bodyFont: t.theme.bodyFont, radius: t.theme.radius, labels: t.labels, order: t.order }; });
